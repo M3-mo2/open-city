@@ -1,0 +1,420 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace OpenCity.World
+{
+    /// <summary>
+    /// Turns one generated cell into combined meshes, flat BoxColliders and a chunk root, and streams those roots in and out for the
+    /// bootstrap — the mesh ledger is what makes an unload actually free memory.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class CityBuilder : MonoBehaviour
+    {
+        sealed class BuiltChunk
+        {
+            public GameObject Root;
+            public ChunkMeshLedger Ledger;
+            public CityLayout Layout;
+        }
+
+        [Tooltip("Streaming config; the same asset WorldConfig uses. Empty means runtime defaults.")]
+        [SerializeField] WorldConfig m_WorldConfig;
+
+        [Tooltip("City look and density; empty means runtime defaults.")]
+        [SerializeField] CityLayoutConfig m_LayoutConfig;
+
+        [Tooltip("Transform the residency set is centred on; the bootstrap binds the player here.")]
+        [SerializeField] Transform m_Focus;
+
+        [Tooltip("Parent for chunk roots. Empty means this transform.")]
+        [SerializeField] Transform m_ChunkRoot;
+
+        [Tooltip("World seed; the same seed and cell always produce the same block.")]
+        [SerializeField] int m_Seed = 1337;
+
+        readonly Dictionary<int, BuiltChunk> m_Built = new Dictionary<int, BuiltChunk>(24);
+        readonly List<ChunkCoord> m_Desired = new List<ChunkCoord>(9);
+        readonly List<Mesh> m_BandMeshes = new List<Mesh>(6);
+        readonly List<Vector3> m_Vertices = new List<Vector3>(4096);
+        readonly List<Vector3> m_Normals = new List<Vector3>(4096);
+        readonly List<int> m_Triangles = new List<int>(8192);
+        readonly List<Vector2> m_UVs = new List<Vector2>(4096);
+
+        ChunkGrid m_Grid;
+        StreamingDirector m_Director;
+        Material[] m_BuildingMaterials;
+        Material m_GroundMaterial;
+        Material m_PavementMaterial;
+        Material[] m_PropMaterials;
+        Mesh m_UnitCube;
+        ChunkCoord m_FocusChunk;
+        bool m_HasFocus;
+        bool m_Initialised;
+        int m_LiveMeshes;
+
+        /// <summary>Generated meshes currently held by resident chunks; drops back to 0 when the last chunk unloads.</summary>
+        public int LiveMeshCount => m_LiveMeshes;
+
+        /// <summary>Process-wide generated mesh count, for the HUD and the unload test.</summary>
+        public static int TotalLiveMeshes => ChunkMeshLedger.TotalLiveMeshes;
+
+        /// <summary>Chunks currently built and activated.</summary>
+        public int ResidentChunks => m_Built.Count;
+
+        /// <summary>Seed in use, exposed so the HUD and the docs can name the city being played.</summary>
+        public int Seed => m_Seed;
+
+        /// <summary>Grid the builder streams on; null before <see cref="Bind"/> or Awake.</summary>
+        public ChunkGrid Grid => m_Grid;
+
+        /// <summary>Layout of a resident chunk, for the bootstrap's lane graph and spawn points; null when it is not resident.</summary>
+        public CityLayout LayoutOf(ChunkCoord coord) =>
+            m_Built.TryGetValue(coord.Id, out BuiltChunk built) ? built.Layout : null;
+
+        /// <summary>Wires configs, seed and focus from code so the scene needs nothing but this component.</summary>
+        public void Bind(WorldConfig worldConfig, CityLayoutConfig layoutConfig, Transform focus, int seed)
+        {
+            if (worldConfig != null) m_WorldConfig = worldConfig;
+            if (layoutConfig != null) m_LayoutConfig = layoutConfig;
+            if (focus != null) m_Focus = focus;
+            m_Seed = seed;
+            Initialise();
+        }
+
+        /// <summary>Moves the streaming centre without a rebind.</summary>
+        public void SetFocus(Transform focus) => m_Focus = focus;
+
+        void Awake() => Initialise();
+
+        void Initialise()
+        {
+            if (m_Initialised) return;
+
+            if (m_WorldConfig == null)
+            {
+                m_WorldConfig = ScriptableObject.CreateInstance<WorldConfig>();
+                m_WorldConfig.hideFlags = HideFlags.DontSave;
+            }
+
+            if (m_LayoutConfig == null)
+            {
+                m_LayoutConfig = ScriptableObject.CreateInstance<CityLayoutConfig>();
+                m_LayoutConfig.hideFlags = HideFlags.DontSave;
+            }
+
+            if (m_ChunkRoot == null) m_ChunkRoot = transform;
+            m_Grid = m_WorldConfig.BuildGrid();
+            m_Director = new StreamingDirector(m_WorldConfig);
+            m_UnitCube = CityMeshFactory.BuildUnitCube();
+            CreateMaterials();
+            m_Initialised = true;
+        }
+
+        /// <summary>One runtime material per palette entry plus asphalt, pavement and prop colours; URP Lit with a Standard fallback.</summary>
+        void CreateMaterials()
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null) shader = Shader.Find("Standard");
+
+            int bandCount = Mathf.Max(1, m_LayoutConfig.PaletteSize);
+            m_BuildingMaterials = new Material[bandCount];
+            for (int i = 0; i < bandCount; i++)
+            {
+                Color colour = m_LayoutConfig.palette != null && i < m_LayoutConfig.palette.Length
+                    ? m_LayoutConfig.palette[i]
+                    : Color.gray;
+                m_BuildingMaterials[i] = MakeMaterial(shader, "CityBand" + i, colour);
+            }
+
+            m_GroundMaterial = MakeMaterial(shader, "CityAsphalt", new Color(0.16f, 0.17f, 0.18f));
+            m_PavementMaterial = MakeMaterial(shader, "CityPavement", new Color(0.55f, 0.55f, 0.53f));
+            m_PropMaterials = new[]
+            {
+                MakeMaterial(shader, "CityLamp", new Color(0.20f, 0.22f, 0.24f)),
+                MakeMaterial(shader, "CityFoliage", new Color(0.22f, 0.40f, 0.20f)),
+                MakeMaterial(shader, "CityBench", new Color(0.42f, 0.28f, 0.18f))
+            };
+        }
+
+        static Material MakeMaterial(Shader shader, string name, Color colour)
+        {
+            var material = new Material(shader) { name = name, enableInstancing = true };
+            material.color = colour;
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", colour);
+            return material;
+        }
+
+        void Update()
+        {
+            if (!m_Initialised || m_Focus == null) return;
+
+            ChunkCoord focus = m_Grid.WorldToChunk(m_Focus.position);
+            if (!m_HasFocus || focus != m_FocusChunk)
+            {
+                m_FocusChunk = focus;
+                m_HasFocus = true;
+                m_Grid.SquareNeighbourhood(focus, m_WorldConfig.residencyRadius, m_Desired);
+            }
+
+            StreamingBudget budget = StreamingBudget.FromConfig(m_WorldConfig);
+            m_Director.Tick(Time.deltaTime, m_Desired, budget);
+
+            IReadOnlyList<StreamOperation> operations = m_Director.Operations;
+            for (int i = 0; i < operations.Count; i++)
+            {
+                StreamOperation op = operations[i];
+                if (op.Kind == StreamOperationKind.Load)
+                {
+                    if (BuildChunk(op.Coord) != null) m_Director.NotifyLoadCompleted(op.Coord);
+                    else m_Director.NotifyLoadFailed(op.Coord);
+                }
+                else
+                {
+                    ReleaseChunk(op.Coord);
+                    m_Director.NotifyUnloadCompleted(op.Coord);
+                }
+            }
+        }
+
+        void OnDestroy()
+        {
+            ReleaseAll();
+            if (m_UnitCube != null) Object.Destroy(m_UnitCube);
+            m_UnitCube = null;
+        }
+
+        /// <summary>Builds one cell and returns its root; the caller (or the director callback) owns the residency bookkeeping.</summary>
+        public GameObject BuildChunk(ChunkCoord coord)
+        {
+            if (!m_Initialised) Initialise();
+            if (m_Built.ContainsKey(coord.Id)) return m_Built[coord.Id].Root;
+
+            CityLayout layout = ProceduralCity.Generate(coord, m_Seed, m_LayoutConfig);
+            if (layout.BuildingCount == 0) return null;
+
+            var root = new GameObject("Chunk_" + coord.X + "_" + coord.Z);
+            root.transform.SetParent(m_ChunkRoot != null ? m_ChunkRoot : transform, false);
+            root.transform.position = m_Grid.ChunkOrigin(coord);
+
+            var ledger = new ChunkMeshLedger(8);
+            var built = new BuiltChunk { Root = root, Ledger = ledger, Layout = layout };
+            m_Built[coord.Id] = built;
+
+            BuildGround(layout, root.transform);
+            BuildBuildings(layout, root.transform, ledger);
+            BuildPavements(layout, root.transform, ledger);
+            BuildProps(layout, root.transform, ledger);
+            BuildColliders(layout, root.transform);
+
+            m_LiveMeshes += ledger.Count;
+            return root;
+        }
+
+        /// <summary>Destroys the chunk root and every mesh it owns, so the live mesh counter returns to its previous value.</summary>
+        public bool ReleaseChunk(ChunkCoord coord)
+        {
+            if (!m_Built.TryGetValue(coord.Id, out BuiltChunk built)) return false;
+            m_Built.Remove(coord.Id);
+            m_LiveMeshes -= built.Ledger.Count;
+            built.Ledger.ReleaseAll();
+            if (built.Root != null) Object.Destroy(built.Root);
+            return true;
+        }
+
+        /// <summary>Drops every resident chunk; called on teardown and by the bootstrap on scene reload.</summary>
+        public void ReleaseAll()
+        {
+            foreach (var pair in m_Built)
+            {
+                pair.Value.Ledger.ReleaseAll();
+                if (pair.Value.Root != null) Object.Destroy(pair.Value.Root);
+            }
+
+            m_Built.Clear();
+            m_LiveMeshes = 0;
+            m_Desired.Clear();
+            m_HasFocus = false;
+        }
+
+        /// <summary>Flat asphalt slab plus a BoxCollider, so the character has ground and WebGL never sees a MeshCollider.</summary>
+        void BuildGround(CityLayout layout, Transform parent)
+        {
+            var ground = new GameObject("Ground");
+            ground.transform.SetParent(parent, false);
+            ground.transform.localPosition = new Vector3(layout.CellSize * 0.5f, -0.3f, layout.CellSize * 0.5f);
+            ground.transform.localScale = new Vector3(layout.CellSize, 0.6f, layout.CellSize);
+            AddRenderer(ground, m_UnitCube, m_GroundMaterial);
+
+            var collider = ground.AddComponent<BoxCollider>();
+            collider.size = Vector3.one;
+            collider.center = Vector3.zero;
+        }
+
+        void BuildBuildings(CityLayout layout, Transform parent, ChunkMeshLedger ledger)
+        {
+            var materials = new List<Material>(4);
+            m_BandMeshes.Clear();
+            materials.Clear();
+
+            for (int band = 0; band < m_BuildingMaterials.Length; band++)
+            {
+                ClearBuffers();
+                for (int i = 0; i < layout.BuildingCount; i++)
+                {
+                    CityBuilding building = layout.Buildings[i];
+                    if (building.MaterialIndex != band) continue;
+                    CityMeshFactory.AppendBox(m_Vertices, m_Normals, m_Triangles, m_UVs,
+                        building.CenterX, building.CenterZ, building.Footprint.Width, building.Footprint.Depth,
+                        0f, building.Height);
+                }
+
+                Mesh bandMesh = CityMeshFactory.Create(m_Vertices, m_Normals, m_Triangles, m_UVs, "CityBandMesh" + band);
+                if (bandMesh == null) continue;
+                m_BandMeshes.Add(bandMesh);
+                materials.Add(m_BuildingMaterials[band]);
+            }
+
+            if (m_BandMeshes.Count == 0) return;
+
+            Mesh combined = CityMeshFactory.CombineBands(m_BandMeshes, "CityBuildings");
+            for (int i = 0; i < m_BandMeshes.Count; i++)
+            {
+                if (m_BandMeshes[i] != combined) Object.Destroy(m_BandMeshes[i]);
+            }
+
+            m_BandMeshes.Clear();
+            ledger.Track(combined);
+
+            var buildings = new GameObject("Buildings");
+            buildings.transform.SetParent(parent, false);
+            AddRenderer(buildings, combined, materials.ToArray());
+        }
+
+        /// <summary>Four non-overlapping pavement strips per block, flat on the ground so the character never clips a curb.</summary>
+        void BuildPavements(CityLayout layout, Transform parent, ChunkMeshLedger ledger)
+        {
+            float walk = layout.SidewalkWidth;
+            ClearBuffers();
+
+            for (int i = 0; i < layout.BlockCount; i++)
+            {
+                CityRect block = layout.Blocks[i].Bounds;
+                AppendSlab(block.MinX - walk, block.MinZ - walk, block.MaxX + walk, block.MinZ);
+                AppendSlab(block.MinX - walk, block.MaxZ, block.MaxX + walk, block.MaxZ + walk);
+                AppendSlab(block.MinX - walk, block.MinZ, block.MinX, block.MaxZ);
+                AppendSlab(block.MaxX, block.MinZ, block.MaxX + walk, block.MaxZ);
+            }
+
+            Mesh mesh = CityMeshFactory.Create(m_Vertices, m_Normals, m_Triangles, m_UVs, "CityPavement");
+            if (mesh == null) return;
+
+            ledger.Track(mesh);
+            var pavements = new GameObject("Pavements");
+            pavements.transform.SetParent(parent, false);
+            AddRenderer(pavements, mesh, m_PavementMaterial);
+        }
+
+        void AppendSlab(float minX, float minZ, float maxX, float maxZ)
+        {
+            CityMeshFactory.AppendBox(m_Vertices, m_Normals, m_Triangles, m_UVs,
+                (minX + maxX) * 0.5f, (minZ + maxZ) * 0.5f, maxX - minX, maxZ - minZ, 0f, 0.05f);
+        }
+
+        /// <summary>One combined mesh per prop material for the whole cell: static boxes beat hundreds of renderers and an instancing pass.</summary>
+        void BuildProps(CityLayout layout, Transform parent, ChunkMeshLedger ledger)
+        {
+            m_BandMeshes.Clear();
+            var materials = new List<Material>(3);
+
+            for (int kind = 0; kind < 3; kind++)
+            {
+                ClearBuffers();
+                for (int i = 0; i < layout.PropCount; i++)
+                {
+                    PropSlot prop = layout.Props[i];
+                    if ((int)prop.Kind != kind) continue;
+
+                    switch (prop.Kind)
+                    {
+                        case PropKind.StreetLight:
+                            CityMeshFactory.AppendBox(m_Vertices, m_Normals, m_Triangles, m_UVs, prop.X, prop.Z, 0.22f, 0.22f, 0f, 5.6f);
+                            CityMeshFactory.AppendBox(m_Vertices, m_Normals, m_Triangles, m_UVs, prop.X, prop.Z, 0.55f, 1.4f, 5.6f, 5.85f);
+                            break;
+
+                        case PropKind.Tree:
+                            CityMeshFactory.AppendBox(m_Vertices, m_Normals, m_Triangles, m_UVs, prop.X, prop.Z, 0.32f, 0.32f, 0f, 2.2f);
+                            CityMeshFactory.AppendBox(m_Vertices, m_Normals, m_Triangles, m_UVs, prop.X, prop.Z, 2.6f, 2.6f, 2.2f, 4.4f);
+                            break;
+
+                        default:
+                            CityMeshFactory.AppendBox(m_Vertices, m_Normals, m_Triangles, m_UVs, prop.X, prop.Z, 1.8f, 0.55f, 0.4f, 0.5f, prop.Yaw);
+                            CityMeshFactory.AppendBox(m_Vertices, m_Normals, m_Triangles, m_UVs, prop.X, prop.Z, 1.8f, 0.12f, 0.5f, 1.0f, prop.Yaw);
+                            break;
+                    }
+                }
+
+                Mesh mesh = CityMeshFactory.Create(m_Vertices, m_Normals, m_Triangles, m_UVs, "CityPropMesh" + kind);
+                if (mesh == null) continue;
+                m_BandMeshes.Add(mesh);
+                materials.Add(m_PropMaterials[kind]);
+            }
+
+            if (m_BandMeshes.Count == 0) return;
+
+            Mesh combined = CityMeshFactory.CombineBands(m_BandMeshes, "CityProps");
+            for (int i = 0; i < m_BandMeshes.Count; i++)
+            {
+                if (m_BandMeshes[i] != combined) Object.Destroy(m_BandMeshes[i]);
+            }
+
+            m_BandMeshes.Clear();
+            ledger.Track(combined);
+
+            var props = new GameObject("Props");
+            props.transform.SetParent(parent, false);
+            AddRenderer(props, combined, materials.ToArray());
+        }
+
+        /// <summary>One BoxCollider per building, all on a single child object: box colliders only, as WebGL requires.</summary>
+        void BuildColliders(CityLayout layout, Transform parent)
+        {
+            if (layout.BuildingCount == 0) return;
+
+            var colliders = new GameObject("Colliders");
+            colliders.transform.SetParent(parent, false);
+
+            for (int i = 0; i < layout.BuildingCount; i++)
+            {
+                CityBuilding building = layout.Buildings[i];
+                var box = colliders.AddComponent<BoxCollider>();
+                box.center = new Vector3(building.CenterX, building.Height * 0.5f, building.CenterZ);
+                box.size = new Vector3(building.Footprint.Width, building.Height, building.Footprint.Depth);
+            }
+        }
+
+        void ClearBuffers()
+        {
+            m_Vertices.Clear();
+            m_Normals.Clear();
+            m_Triangles.Clear();
+            m_UVs.Clear();
+        }
+
+        static void AddRenderer(GameObject target, Mesh mesh, Material material)
+        {
+            var filter = target.AddComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
+            var renderer = target.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+        }
+
+        static void AddRenderer(GameObject target, Mesh mesh, Material[] materials)
+        {
+            var filter = target.AddComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
+            var renderer = target.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = materials;
+        }
+    }
+}
