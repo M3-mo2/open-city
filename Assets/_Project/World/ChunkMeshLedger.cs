@@ -42,11 +42,23 @@ namespace OpenCity.World
             {
                 Mesh mesh = m_Meshes[i];
                 if (mesh == null) continue;
-                Object.Destroy(mesh);
+                DestroyNow(mesh);
                 s_TotalLive--;
             }
 
             m_Meshes.Clear();
+        }
+
+        /// <summary>
+        /// Destroys immediately outside play mode: Object.Destroy is deferred and, in the editor, Unity logs
+        /// "Destroy may not be called from edit mode" and keeps the object alive - which is exactly the leak this
+        /// ledger exists to prevent, so EditMode tests would report a phantom mesh.
+        /// </summary>
+        internal static void DestroyNow(Object target)
+        {
+            if (target == null) return;
+            if (Application.isPlaying) Object.Destroy(target);
+            else Object.DestroyImmediate(target);
         }
     }
 }

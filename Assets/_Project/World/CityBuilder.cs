@@ -180,7 +180,7 @@ namespace OpenCity.World
         void OnDestroy()
         {
             ReleaseAll();
-            if (m_UnitCube != null) Object.Destroy(m_UnitCube);
+            if (m_UnitCube != null) ChunkMeshLedger.DestroyNow(m_UnitCube);
             m_UnitCube = null;
         }
 
@@ -218,7 +218,7 @@ namespace OpenCity.World
             m_Built.Remove(coord.Id);
             m_LiveMeshes -= built.Ledger.Count;
             built.Ledger.ReleaseAll();
-            if (built.Root != null) Object.Destroy(built.Root);
+            if (built.Root != null) ChunkMeshLedger.DestroyNow(built.Root);
             return true;
         }
 
@@ -228,7 +228,7 @@ namespace OpenCity.World
             foreach (var pair in m_Built)
             {
                 pair.Value.Ledger.ReleaseAll();
-                if (pair.Value.Root != null) Object.Destroy(pair.Value.Root);
+                if (pair.Value.Root != null) ChunkMeshLedger.DestroyNow(pair.Value.Root);
             }
 
             m_Built.Clear();
@@ -280,7 +280,7 @@ namespace OpenCity.World
             Mesh combined = CityMeshFactory.CombineBands(m_BandMeshes, "CityBuildings");
             for (int i = 0; i < m_BandMeshes.Count; i++)
             {
-                if (m_BandMeshes[i] != combined) Object.Destroy(m_BandMeshes[i]);
+                if (m_BandMeshes[i] != combined) ChunkMeshLedger.DestroyNow(m_BandMeshes[i]);
             }
 
             m_BandMeshes.Clear();
@@ -365,7 +365,7 @@ namespace OpenCity.World
             Mesh combined = CityMeshFactory.CombineBands(m_BandMeshes, "CityProps");
             for (int i = 0; i < m_BandMeshes.Count; i++)
             {
-                if (m_BandMeshes[i] != combined) Object.Destroy(m_BandMeshes[i]);
+                if (m_BandMeshes[i] != combined) ChunkMeshLedger.DestroyNow(m_BandMeshes[i]);
             }
 
             m_BandMeshes.Clear();
