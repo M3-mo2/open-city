@@ -2,6 +2,23 @@
 
 Everything is built on GitHub-hosted runners; nothing is built on our machines.
 
+
+## 0. The account must own a Unity Personal seat
+
+A Unity ID alone is not a license. Activation returns
+`Found 0 entitlement groups and 0 free entitlements matching requested entitlement ids` until the account has
+**claimed** the free Personal seat:
+
+1. Sign in at <https://id.unity.com> (verified email required - Unity rejects unverified accounts).
+2. Go to **Plans and subscriptions** and choose **Get a free personal license** (or in Unity Hub:
+   `Preferences -> Licenses -> Add -> Get a free personal license`). This is the click that accepts Unity's terms,
+   so a human does it once; a machine cannot do it for you.
+3. Then activation works headless:
+   `Unity -batchmode -nographics -username <email> -password <pass> -quit` writes
+   `~/.local/share/unity3d/Unity/Unity_lic.ulf` on Linux.
+
+If the email is unverified, Unity answers `0 free entitlements` too - verify the address first.
+
 ## 1. Activate a free Personal license
 
 1. Install Unity Hub and sign in with the account that owns the project.
