@@ -1,0 +1,4 @@
+{
+  "$comment": "Every third-party file we ship is pinned here: url + sha256 + license. Fetched by tools/fetch-assets.sh, never committed.",
+  "assets": []
+}

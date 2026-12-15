@@ -1,0 +1,6 @@
+{
+  "name": "OpenCity.Character",
+  "rootNamespace": "OpenCity.Character",
+  "references": ["OpenCity.Core"],
+  "autoReferenced": true
+}

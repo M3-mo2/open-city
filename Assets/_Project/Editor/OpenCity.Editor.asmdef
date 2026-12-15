@@ -1,0 +1,7 @@
+{
+  "name": "OpenCity.Editor",
+  "rootNamespace": "OpenCity.Editor",
+  "references": ["OpenCity.Core", "OpenCity.World", "OpenCity.Vehicle", "OpenCity.Character", "OpenCity.AI", "OpenCity.UI"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

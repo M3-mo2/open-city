@@ -1,0 +1,6 @@
+{
+  "name": "OpenCity.AI",
+  "rootNamespace": "OpenCity.AI",
+  "references": ["OpenCity.Core", "OpenCity.World"],
+  "autoReferenced": true
+}

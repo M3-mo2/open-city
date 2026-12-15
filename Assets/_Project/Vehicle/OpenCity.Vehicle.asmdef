@@ -1,0 +1,6 @@
+{
+  "name": "OpenCity.Vehicle",
+  "rootNamespace": "OpenCity.Vehicle",
+  "references": ["OpenCity.Core"],
+  "autoReferenced": true
+}
