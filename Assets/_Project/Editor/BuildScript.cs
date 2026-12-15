@@ -18,7 +18,6 @@ namespace OpenCity.Editor
         public static void BuildWebGL()
         {
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
-            PlayerSettings.WebGL.template = "PROJECT:OpenCity";
             PlayerSettings.WebGL.memorySize = 1024;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.WebGL, ScriptingImplementation.IL2CPP);

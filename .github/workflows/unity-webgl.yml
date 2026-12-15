@@ -18,11 +18,11 @@ jobs:
     steps:
       - id: check
         run: |
-          if [ -n "${{ secrets.UNITY_LICENSE }}" ]; then
+          if [ -n "${{ secrets.UNITY_LICENSE }}" ] || { [ -n "${{ secrets.UNITY_EMAIL }}" ] && [ -n "${{ secrets.UNITY_PASSWORD }}" ]; }; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Unity license missing - see docs/CI.md. Skipping the build instead of failing."
+            echo "::notice::Unity credentials missing - see docs/CI.md. Skipping the build instead of failing."
           fi
 
   test:
