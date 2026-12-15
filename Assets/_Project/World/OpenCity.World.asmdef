@@ -1,6 +1,10 @@
 {
   "name": "OpenCity.World",
   "rootNamespace": "OpenCity.World",
-  "references": ["OpenCity.Core"],
+  "references": [
+    "OpenCity.Core",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
+  ],
   "autoReferenced": true
 }
