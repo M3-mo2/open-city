@@ -1,6 +1,6 @@
 {
   "name": "OpenCity.Vehicle",
   "rootNamespace": "OpenCity.Vehicle",
-  "references": ["OpenCity.Core"],
+  "references": ["OpenCity.Core", "Unity.InputSystem"],
   "autoReferenced": true
 }
