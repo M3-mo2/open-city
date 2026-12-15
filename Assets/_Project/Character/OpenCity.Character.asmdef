@@ -1,6 +1,9 @@
 {
   "name": "OpenCity.Character",
   "rootNamespace": "OpenCity.Character",
-  "references": ["OpenCity.Core"],
+  "references": [
+    "OpenCity.Core",
+    "Unity.InputSystem"
+  ],
   "autoReferenced": true
 }
