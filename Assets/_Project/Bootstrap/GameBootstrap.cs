@@ -1,0 +1,344 @@
+using OpenCity.AI;
+using OpenCity.Character;
+using OpenCity.Core;
+using OpenCity.UI;
+using OpenCity.Vehicle;
+using OpenCity.World;
+using UnityEngine;
+
+namespace OpenCity.Bootstrap
+{
+    /// <summary>
+    /// Boots the first playable from one empty GameObject: configs, procedural city streaming, the walking player, one drivable car, both
+    /// cameras, placeholder traffic and the HUD — and fails with one clear error instead of half a scene.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class GameBootstrap : MonoBehaviour
+    {
+        [Header("Configs (empty = runtime defaults)")]
+        [SerializeField] WorldConfig m_WorldConfig;
+        [SerializeField] CityLayoutConfig m_CityLayout;
+        [SerializeField] VehicleConfig m_VehicleConfig;
+        [SerializeField] LocomotionConfig m_LocomotionConfig;
+        [SerializeField] AIConfig m_AIConfig;
+
+        [Header("Scene")]
+        [Tooltip("Directional light the day cycle drives; found at Awake when empty.")]
+        [SerializeField] Light m_Sun;
+
+        [Tooltip("World seed shared by every cell; the same seed always produces the same city.")]
+        [SerializeField] int m_Seed = 1337;
+
+        [Tooltip("Spawn the placeholder cars and pedestrians so the AI director has something to rank.")]
+        [SerializeField] bool m_SpawnTraffic = true;
+
+        [Tooltip("Vehicles shown and handed to the AI director.")]
+        [SerializeField] int m_CarCount = 8;
+
+        [Tooltip("Pedestrians shown on the pavements.")]
+        [SerializeField] int m_PedestrianCount = 24;
+
+        static readonly Vector3 PlayerSpawnOffset = new Vector3(0f, 1.2f, -6f);
+        static readonly Vector3 CarSpawnOffset = new Vector3(0f, 0.9f, 9f);
+
+        WorldClock m_Clock;
+        CityBuilder m_City;
+        PlayerRig m_Rig;
+        TrafficDirector m_Traffic;
+        BootstrapTelemetry m_Telemetry;
+
+        /// <summary>City builder the bootstrap created; null when boot failed.</summary>
+        public CityBuilder City => m_City;
+
+        /// <summary>True once the whole scene was wired and the player is live.</summary>
+        public bool Booted { get; private set; }
+
+        void Awake()
+        {
+            if (TryBoot(out string reason)) return;
+            Debug.LogError("[GameBootstrap] " + reason, this);
+            enabled = false;
+        }
+
+        void Update()
+        {
+            if (!Booted) return;
+            GameEvents.Tick(Time.deltaTime);
+        }
+
+        /// <summary>Builds the scene graph; returns false with a single human-readable reason when a required piece is missing.</summary>
+        bool TryBoot(out string reason)
+        {
+            reason = null;
+
+            if (m_WorldConfig == null)
+            {
+                m_WorldConfig = ScriptableObject.CreateInstance<WorldConfig>();
+                m_WorldConfig.hideFlags = HideFlags.DontSave;
+            }
+
+            if (m_CityLayout == null)
+            {
+                m_CityLayout = ScriptableObject.CreateInstance<CityLayoutConfig>();
+                m_CityLayout.hideFlags = HideFlags.DontSave;
+                m_CityLayout.cellSize = m_WorldConfig.chunkSize;
+            }
+            else if (!Mathf.Approximately(m_CityLayout.cellSize, m_WorldConfig.chunkSize))
+            {
+                Debug.LogWarning("[GameBootstrap] CityLayoutConfig.cellSize differs from WorldConfig.chunkSize; roads will not meet at the seams.", this);
+            }
+
+            if (m_VehicleConfig == null) m_VehicleConfig = ScriptableObject.CreateInstance<VehicleConfig>();
+            if (m_LocomotionConfig == null) m_LocomotionConfig = ScriptableObject.CreateInstance<LocomotionConfig>();
+            if (m_AIConfig == null) m_AIConfig = ScriptableObject.CreateInstance<AIConfig>();
+
+            if (m_Sun == null) m_Sun = FindDirectionalLight();
+            if (m_Sun == null)
+            {
+                reason = "no Directional Light in the scene. Dev.unity ships one; re-add it or assign the Sun field.";
+                return false;
+            }
+
+            Services.Clear();
+            m_Clock = new WorldClock();
+            Services.Register(m_Clock);
+
+            var dayCycle = m_Sun.GetComponent<TimeOfDay>();
+            if (dayCycle == null) dayCycle = m_Sun.gameObject.AddComponent<TimeOfDay>();
+            SerializedBinder.TrySet(dayCycle, "m_Config", m_WorldConfig);
+            SerializedBinder.TrySet(dayCycle, "m_Sun", m_Sun);
+            dayCycle.Bind(m_Clock);
+
+            ChunkCoord centreCell = new ChunkCoord(m_WorldConfig.chunksPerAxis / 2, m_WorldConfig.chunksPerAxis / 2);
+            Vector3 spawn = new Vector3((centreCell.X + 0.5f) * m_WorldConfig.chunkSize, 0f, (centreCell.Z + 0.5f) * m_WorldConfig.chunkSize);
+
+            Camera walkCamera = CreateWalkCamera();
+            Camera chaseCamera = CreateChaseCamera();
+
+            Transform playerRoot = CreatePlayer(spawn, walkCamera, out CharacterMotor motor, out CharacterController controller, out Transform characterRoot);
+            Transform carRoot = CreateCar(spawn + CarSpawnOffset, out VehicleController vehicle);
+
+            SerializedBinder.TrySet(motor, "_config", m_LocomotionConfig);
+            SerializedBinder.TrySet(motor, "_cameraTransform", walkCamera.transform);
+
+            var chaseRig = chaseCamera.GetComponent<VehicleCameraRig>();
+            if (chaseRig != null)
+            {
+                SerializedBinder.TrySet(chaseRig, "config", m_VehicleConfig);
+                SerializedBinder.TrySet(chaseRig, "target", carRoot);
+            }
+
+            m_City = CreateCity(playerRoot);
+            if (m_City == null)
+            {
+                reason = "city builder could not be created (missing WorldConfig or CityLayoutConfig).";
+                return false;
+            }
+
+            m_Rig = playerRoot.gameObject.AddComponent<PlayerRig>();
+            m_Rig.Configure(motor, controller, characterRoot, vehicle, carRoot, walkCamera, chaseCamera, m_City);
+
+            m_Traffic = CreateTraffic(walkCamera, spawn, centreCell);
+            CreateHud();
+
+            m_Telemetry = new BootstrapTelemetry { Rig = m_Rig, City = m_City, Director = m_Traffic, View = m_Traffic != null ? m_Traffic.GetComponent<TrafficView>() : null };
+            Services.Register<ITelemetrySource>(m_Telemetry);
+
+            playerRoot.gameObject.SetActive(true);
+            m_City.gameObject.SetActive(true);
+            if (m_Traffic != null) m_Traffic.gameObject.SetActive(true);
+
+            Booted = true;
+            return true;
+        }
+
+        static Light FindDirectionalLight()
+        {
+            Light[] lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            for (int i = 0; i < lights.Length; i++)
+            {
+                if (lights[i].type == LightType.Directional) return lights[i];
+            }
+
+            return null;
+        }
+
+        Camera CreateWalkCamera()
+        {
+            var go = new GameObject("WalkCamera");
+            var camera = go.AddComponent<Camera>();
+            camera.fieldOfView = 62f;
+            camera.nearClipPlane = 0.08f;
+            camera.farClipPlane = 1500f;
+            camera.depth = 0f;
+            go.tag = "MainCamera";
+            go.AddComponent<AudioListener>();
+            return camera;
+        }
+
+        Camera CreateChaseCamera()
+        {
+            var go = new GameObject("ChaseCamera");
+            var camera = go.AddComponent<Camera>();
+            camera.fieldOfView = 60f;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 1500f;
+            camera.depth = 1f;
+            go.AddComponent<VehicleCameraRig>();
+            camera.enabled = false;
+            return camera;
+        }
+
+        /// <summary>Player root stays active while driving, so the rig can always read [E]; the character lives on a child that gets parked.</summary>
+        Transform CreatePlayer(Vector3 spawn, Camera walkCamera, out CharacterMotor motor, out CharacterController controller, out Transform characterRoot)
+        {
+            var root = new GameObject("Player");
+            root.SetActive(false);
+            root.transform.position = spawn + PlayerSpawnOffset;
+            root.transform.rotation = Quaternion.identity;
+
+            var character = new GameObject("Character");
+            character.transform.SetParent(root.transform, false);
+            character.SetActive(false);
+
+            controller = character.AddComponent<CharacterController>();
+            controller.height = 1.8f;
+            controller.radius = 0.35f;
+            controller.center = new Vector3(0f, 0.9f, 0f);
+            controller.stepOffset = 0.35f;
+
+            motor = character.AddComponent<CharacterMotor>();
+
+            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            visual.name = "CharacterVisual";
+            visual.transform.SetParent(character.transform, false);
+            visual.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
+            visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+            Object.Destroy(visual.GetComponent<Collider>());
+
+            character.SetActive(true);
+            characterRoot = character.transform;
+            return root.transform;
+        }
+
+        Transform CreateCar(Vector3 position, out VehicleController vehicle)
+        {
+            var root = new GameObject("Car");
+            root.SetActive(false);
+            root.transform.position = position;
+            root.transform.rotation = Quaternion.identity;
+
+            var body = root.AddComponent<Rigidbody>();
+            body.mass = m_VehicleConfig != null ? m_VehicleConfig.mass : 1280f;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.Continuous;
+
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.62f, 0f);
+            box.size = new Vector3(1.85f, 1.2f, 4.3f);
+
+            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            visual.name = "CarVisual";
+            visual.transform.SetParent(root.transform, false);
+            visual.transform.localScale = new Vector3(1.8f, 0.95f, 4.2f);
+            visual.transform.localPosition = new Vector3(0f, 0.65f, 0f);
+            Object.Destroy(visual.GetComponent<Collider>());
+
+            var anchors = new Transform[VehicleController.WheelCount];
+            for (int i = 0; i < anchors.Length; i++)
+            {
+                bool front = i < 2;
+                float side = (i % 2 == 0) ? -1f : 1f;
+                var anchor = new GameObject("WheelAnchor" + i);
+                anchor.transform.SetParent(root.transform, false);
+                anchor.transform.localPosition = new Vector3(side * m_VehicleConfig.trackWidth * 0.5f, m_VehicleConfig.wheelRadius,
+                    front ? m_VehicleConfig.wheelbase * 0.5f : -m_VehicleConfig.wheelbase * 0.5f);
+                anchors[i] = anchor.transform;
+            }
+
+            vehicle = root.AddComponent<VehicleController>();
+            SerializedBinder.TrySet(vehicle, "wheelAnchors", anchors);
+            SerializedBinder.TrySet(vehicle, "config", m_VehicleConfig);
+
+            root.SetActive(true);
+            return root.transform;
+        }
+
+        CityBuilder CreateCity(Transform focus)
+        {
+            var go = new GameObject("City");
+            go.SetActive(false);
+
+            var builder = go.AddComponent<CityBuilder>();
+            builder.Bind(m_WorldConfig, m_CityLayout, focus, m_Seed);
+
+            // One cell must be resident before the first frame, or the player spawns over the void.
+            builder.BuildChunk(new ChunkCoord(m_WorldConfig.chunksPerAxis / 2, m_WorldConfig.chunksPerAxis / 2));
+            return builder;
+        }
+
+        TrafficDirector CreateTraffic(Camera camera, Vector3 spawn, ChunkCoord centreCell)
+        {
+            if (!m_SpawnTraffic) return null;
+
+            var go = new GameObject("Traffic");
+            go.SetActive(false);
+
+            var director = go.AddComponent<TrafficDirector>();
+            director.Configure(m_AIConfig, camera.transform);
+
+            CityLayout layout = ProceduralCity.Generate(centreCell, m_Seed, m_CityLayout);
+            var view = go.AddComponent<TrafficView>();
+            SerializedBinder.TrySet(view, "m_CarCount", m_CarCount);
+            SerializedBinder.TrySet(view, "m_PedestrianCount", m_PedestrianCount);
+            Vector3 origin = new Vector3(centreCell.X * m_WorldConfig.chunkSize, 0f, centreCell.Z * m_WorldConfig.chunkSize);
+            view.Configure(director, layout, m_WorldConfig.chunkSize, origin);
+
+            go.transform.position = origin;
+            return director;
+        }
+
+        void CreateHud()
+        {
+            var go = new GameObject("HUD");
+            go.AddComponent<Hud>();
+        }
+
+        /// <summary>Adapter that reads the rig, the city and the traffic view once per HUD frame; the HUD itself only sees Core types.</summary>
+        sealed class BootstrapTelemetry : ITelemetrySource
+        {
+            public PlayerRig Rig;
+            public CityBuilder City;
+            public TrafficDirector Director;
+            public TrafficView View;
+
+            public PlayerTelemetry Read()
+            {
+                PlayerTelemetry telemetry = default;
+
+                if (Rig != null)
+                {
+                    telemetry.SpeedMetersPerSecond = Rig.SpeedMetersPerSecond;
+                    telemetry.Gear = Rig.Gear;
+                    telemetry.Rpm = Rig.Rpm;
+                    telemetry.DistanceMetres = Rig.DistanceMetres;
+                    telemetry.Driving = Rig.Driving;
+                }
+
+                if (City != null)
+                {
+                    telemetry.ResidentChunks = City.ResidentChunks;
+                    telemetry.LiveChunkMeshes = City.LiveMeshCount;
+                }
+
+                if (View != null)
+                {
+                    telemetry.TrafficVehicles = View.CarCount;
+                    telemetry.Pedestrians = View.PedestrianCount;
+                }
+
+                return telemetry;
+            }
+        }
+    }
+}
