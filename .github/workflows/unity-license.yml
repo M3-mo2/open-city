@@ -1,0 +1,37 @@
+name: unity-license
+
+# Run this ONCE from the Actions tab (Run workflow). It activates a free Unity Personal
+# license with UNITY_EMAIL / UNITY_PASSWORD and publishes the `.ulf` file as an artifact.
+# Download that artifact, copy the `Unity_v*.ulf` text into the UNITY_LICENSE secret, done.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  activate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check credentials
+        run: |
+          if [ -z "${{ secrets.UNITY_EMAIL }}" ] || [ -z "${{ secrets.UNITY_PASSWORD }}" ]; then
+            echo "::error::Add UNITY_EMAIL and UNITY_PASSWORD repository secrets first (Settings -> Secrets and variables -> Actions)."
+            exit 1
+          fi
+      - name: Activate Personal license
+        uses: game-ci/unity-activate@v2
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        continue-on-error: true
+      - name: Collect license files
+        run: |
+          mkdir -p license
+          find / -name "Unity_v*.ulf" -o -name "Unity_lic.ulf" 2>/dev/null | while read -r f; do
+            cp "$f" "license/$(basename "$f")" || true
+          done
+          ls -la license || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unity-license
+          path: license
