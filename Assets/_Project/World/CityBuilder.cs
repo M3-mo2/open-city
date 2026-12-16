@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -32,6 +33,14 @@ namespace OpenCity.World
         [Tooltip("World seed; the same seed and cell always produce the same block.")]
         [SerializeField] int m_Seed = 1337;
 
+        /// <summary>
+        /// Shader lookup used by <see cref="CreateMaterials"/>; the tests replace it to replay a player where every
+        /// URP shader was stripped. Put <see cref="Shader.Find"/> back when the test is done.
+        /// </summary>
+        public static Func<string, Shader> ShaderResolver = Shader.Find;
+
+        static int s_MissingShaderReports;
+
         readonly Dictionary<int, BuiltChunk> m_Built = new Dictionary<int, BuiltChunk>(24);
         readonly List<ChunkCoord> m_Desired = new List<ChunkCoord>(9);
         readonly List<Mesh> m_BandMeshes = new List<Mesh>(6);
@@ -50,6 +59,7 @@ namespace OpenCity.World
         ChunkCoord m_FocusChunk;
         bool m_HasFocus;
         bool m_Initialised;
+        bool m_MaterialsReady;
         int m_LiveMeshes;
 
         /// <summary>Generated meshes currently held by resident chunks; drops back to 0 when the last chunk unloads.</summary>
@@ -60,6 +70,12 @@ namespace OpenCity.World
 
         /// <summary>Chunks currently built and activated.</summary>
         public int ResidentChunks => m_Built.Count;
+
+        /// <summary>True once a lit shader was found and the city materials exist; false in a shader-stripped player.</summary>
+        public bool MaterialsReady => m_MaterialsReady;
+
+        /// <summary>How often the shader-stripped error was logged in this process; the tests pin it at one.</summary>
+        public static int MissingShaderReports => s_MissingShaderReports;
 
         /// <summary>Seed in use, exposed so the HUD and the docs can name the city being played.</summary>
         public int Seed => m_Seed;
@@ -113,9 +129,17 @@ namespace OpenCity.World
         /// <summary>One runtime material per palette entry plus asphalt, pavement and prop colours; URP Lit with a Standard fallback.</summary>
         void CreateMaterials()
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Standard");
+            Shader shader = ResolveLitShader();
+            if (shader == null)
+            {
+                // Strip a player of URP and this is what you get: no shader at all, not a slow city. Report once and
+                // build nothing, so the log says why instead of throwing ArgumentNullException per chunk.
+                m_MaterialsReady = false;
+                ReportMissingShader();
+                return;
+            }
+
+            m_MaterialsReady = true;
 
             int bandCount = Mathf.Max(1, m_LayoutConfig.PaletteSize);
             m_BuildingMaterials = new Material[bandCount];
@@ -135,6 +159,30 @@ namespace OpenCity.World
                 MakeMaterial(shader, "CityFoliage", new Color(0.22f, 0.40f, 0.20f)),
                 MakeMaterial(shader, "CityBench", new Color(0.42f, 0.28f, 0.18f))
             };
+        }
+
+        /// <summary>URP Lit, then URP Unlit, then the built-in Standard shader; null when the player carries none of them.</summary>
+        static Shader ResolveLitShader()
+        {
+            Shader shader = ShaderResolver("Universal Render Pipeline/Lit");
+            if (shader == null) shader = ShaderResolver("Universal Render Pipeline/Unlit");
+            if (shader == null) shader = ShaderResolver("Standard");
+            return shader;
+        }
+
+        /// <summary>
+        /// Logs the stripped-shader failure once per process. A player built without URP as the render pipeline has no
+        /// URP shader in it at all, so there is nothing to retry per chunk - one actionable error beats a log flood.
+        /// </summary>
+        public static void ReportMissingShader()
+        {
+            if (s_MissingShaderReports > 0) return;
+            s_MissingShaderReports++;
+            Debug.LogError("[Open City] No lit shader in this player: 'Universal Render Pipeline/Lit', " +
+                "'Universal Render Pipeline/Unlit' and 'Standard' all resolved to null, so no material can be created " +
+                "and the city cannot be drawn - a WebGL build in this state shows a blank screen. The player was built " +
+                "without URP registered in ProjectSettings/GraphicsSettings.asset and the URP shaders were stripped; " +
+                "see docs/BUILD-NOTES.md. Chunks are skipped instead of throwing per chunk.");
         }
 
         static Material MakeMaterial(Shader shader, string name, Color colour)
@@ -188,6 +236,7 @@ namespace OpenCity.World
         public GameObject BuildChunk(ChunkCoord coord)
         {
             if (!m_Initialised) Initialise();
+            if (!m_MaterialsReady) return null;
             if (m_Built.ContainsKey(coord.Id)) return m_Built[coord.Id].Root;
 
             CityLayout layout = ProceduralCity.Generate(coord, m_Seed, m_LayoutConfig);

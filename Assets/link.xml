@@ -1,0 +1,12 @@
+<linker>
+  <!--
+    Medium managed stripping removed engine types that no C# code references by name, so the
+    first WebGL build failed at runtime with "Can't add component because class 'CapsuleCollider'
+    doesn't exist!" - CityBuilder adds colliders at runtime and cannot be seen by the stripper.
+    Engine modules used only through the runtime API are preserved whole, which is cheaper than
+    guessing individual types and keeps physics, animation and legacy input working in the player.
+  -->
+  <assembly fullname="UnityEngine.PhysicsModule" preserve="all"/>
+  <assembly fullname="UnityEngine.AnimationModule" preserve="all"/>
+  <assembly fullname="UnityEngine.InputLegacyModule" preserve="all"/>
+</linker>

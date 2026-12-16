@@ -1,0 +1,14 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 28
+  companyName: Open City
+  productName: Open City
+  m_ActiveColorSpace: 1
+  webGLMemorySize: 1024
+  webGLCompressionFormat: 0
+  webGLInitialMemorySize: 1024
+  webGLMaximumMemorySize: 2048
+  webGLDataCaching: 1
