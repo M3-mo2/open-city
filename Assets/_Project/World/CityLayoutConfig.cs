@@ -63,6 +63,43 @@ namespace OpenCity.World
         [Tooltip("Speed limit for the arterial bands on block boundaries, m/s.")]
         [Min(4f)] public float arterialSpeedLimit = 19.4f;
 
+        [Header("Street detail")]
+        [Tooltip("Paint zebra crossings on every intersection approach. Off means the asphalt is bare at the junctions.")]
+        public bool crosswalkEnabled = true;
+
+        [Tooltip("Walking-corridor width of a crossing along the road, metres.")]
+        [Range(1.5f, 6f)] public float crosswalkWidth = 3f;
+
+        [Tooltip("Clearance between the junction square and the first crossing stripe, metres.")]
+        [Range(0.4f, 4f)] public float crosswalkGap = 1.2f;
+
+        [Tooltip("Width of one painted stripe, metres; stripes run with the traffic flow.")]
+        [Range(0.2f, 1.2f)] public float crosswalkStripeWidth = 0.5f;
+
+        [Tooltip("Gap between two stripes, metres. Pitch is stripe + gap, so 0.5/0.7 gives 11 stripes across a 14 m road.")]
+        [Range(0.1f, 2f)] public float crosswalkStripeGap = 0.7f;
+
+        [Tooltip("How far the kerb stands proud of the asphalt, metres.")]
+        [Range(0.02f, 0.5f)] public float curbHeight = 0.16f;
+
+        [Tooltip("Kerb width along the road edge, metres. It sits on the pavement, never on the asphalt.")]
+        [Range(0.1f, 1.5f)] public float curbWidth = 0.35f;
+
+        [Tooltip("Height of the shopfront band on a building's road-facing face, metres.")]
+        [Range(2f, 5f)] public float storefrontHeight = 3.6f;
+
+        [Tooltip("How far the shopfront band projects past the façade, metres.")]
+        [Range(0.05f, 0.8f)] public float storefrontDepth = 0.25f;
+
+        [Tooltip("Roofs lower than this get no furniture: from the street nobody can see it, metres.")]
+        [Min(3f)] public float roofFurnitureMinHeight = 20f;
+
+        [Tooltip("Chance a tall building gets AC units on its roof.")]
+        [Range(0f, 1f)] public float roofFurnitureChance = 0.55f;
+
+        [Tooltip("Chance a tall building gets a parapet ring on its roof.")]
+        [Range(0f, 1f)] public float parapetChance = 0.7f;
+
         [Header("Palette")]
         [Tooltip("One colour per height band, used when no material asset is assigned below.")]
         public Color[] paletteColors =
@@ -90,6 +127,19 @@ namespace OpenCity.World
                  "empty falls back to runtime URP Lit materials.")]
         public Material[] propMaterials;
 
+        [Tooltip("Crosswalk paint material; empty falls back to the pavement material, so a config without detail art " +
+                 "still builds a complete city.")]
+        public Material crosswalkMaterial;
+
+        [Tooltip("Kerb material; empty falls back to the pavement material.")]
+        public Material curbMaterial;
+
+        [Tooltip("Shopfront band material; empty falls back to the pavement material.")]
+        public Material storefrontMaterial;
+
+        [Tooltip("Roof furniture material; empty falls back to the pavement material.")]
+        public Material roofMaterial;
+
         [Header("LOD Triangle Targets")]
         [Tooltip("Triangles in a full-detail cell; matches WorldConfig.lod0Triangles.")]
         [Min(0)] public int lod0Triangles = 42000;
@@ -116,6 +166,17 @@ namespace OpenCity.World
             maxBuildingHeight = Mathf.Max(minBuildingHeight, maxBuildingHeight);
             propBudget = Mathf.Max(0, propBudget);
             propSpacing = Mathf.Max(6f, propSpacing);
+            crosswalkWidth = Mathf.Clamp(crosswalkWidth, 1.5f, 6f);
+            crosswalkGap = Mathf.Clamp(crosswalkGap, 0.4f, 4f);
+            crosswalkStripeWidth = Mathf.Clamp(crosswalkStripeWidth, 0.2f, 1.2f);
+            crosswalkStripeGap = Mathf.Clamp(crosswalkStripeGap, 0.1f, 2f);
+            curbHeight = Mathf.Clamp(curbHeight, 0.02f, 0.5f);
+            curbWidth = Mathf.Clamp(curbWidth, 0.1f, 1.5f);
+            storefrontHeight = Mathf.Clamp(storefrontHeight, 2f, 5f);
+            storefrontDepth = Mathf.Clamp(storefrontDepth, 0.05f, 0.8f);
+            roofFurnitureMinHeight = Mathf.Max(3f, roofFurnitureMinHeight);
+            roofFurnitureChance = Mathf.Clamp01(roofFurnitureChance);
+            parapetChance = Mathf.Clamp01(parapetChance);
             lod1Triangles = Mathf.Max(lod2Triangles, lod1Triangles);
             lod0Triangles = Mathf.Max(lod1Triangles, lod0Triangles);
             if (paletteColors == null || paletteColors.Length == 0)

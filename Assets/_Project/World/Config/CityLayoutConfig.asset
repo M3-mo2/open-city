@@ -29,6 +29,18 @@ MonoBehaviour:
   propSpacing: 30
   laneSpeedLimit: 13.9
   arterialSpeedLimit: 19.4
+  crosswalkEnabled: 1
+  crosswalkWidth: 3
+  crosswalkGap: 1.2
+  crosswalkStripeWidth: 0.5
+  crosswalkStripeGap: 0.7
+  curbHeight: 0.16
+  curbWidth: 0.35
+  storefrontHeight: 3.6
+  storefrontDepth: 0.25
+  roofFurnitureMinHeight: 20
+  roofFurnitureChance: 0.55
+  parapetChance: 0.7
   paletteColors:
   - {r: 0.62, g: 0.6, b: 0.55, a: 1}
   - {r: 0.72, g: 0.68, b: 0.6, a: 1}
@@ -47,6 +59,10 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 9080d0612b6ddb064c374cb6b4c934c1, type: 2}
   - {fileID: 2100000, guid: ea703664ddd5cdc5b4db99bfaa172a33, type: 2}
   - {fileID: 2100000, guid: 2cf2ebc381f965e01b45acc2c0ce6543, type: 2}
+  crosswalkMaterial: {fileID: 2100000, guid: 07a76101c91b4f71b8d737ea09972333, type: 2}
+  curbMaterial: {fileID: 2100000, guid: 4502aacd283d40719876a650e6d5f5f3, type: 2}
+  storefrontMaterial: {fileID: 2100000, guid: 81460d3f96444155ae920fb950657cb3, type: 2}
+  roofMaterial: {fileID: 2100000, guid: b7864f75bcbb43c3bafbb13a5b8f3e6d, type: 2}
   lod0Triangles: 42000
   lod1Triangles: 9500
   lod2Triangles: 2100

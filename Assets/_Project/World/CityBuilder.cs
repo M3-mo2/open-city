@@ -59,6 +59,10 @@ namespace OpenCity.World
         Material m_GroundMaterial;
         Material m_PavementMaterial;
         Material[] m_PropMaterials;
+        Material m_CrosswalkMaterial;
+        Material m_CurbMaterial;
+        Material m_StorefrontMaterial;
+        Material m_RoofMaterial;
         Mesh m_UnitCube;
         ChunkCoord m_FocusChunk;
         bool m_HasFocus;
@@ -189,6 +193,10 @@ namespace OpenCity.World
                 MakeMaterial(shader, "CityFoliage", new Color(0.22f, 0.40f, 0.20f)),
                 MakeMaterial(shader, "CityBench", new Color(0.42f, 0.28f, 0.18f))
             };
+            m_CrosswalkMaterial = MakeMaterial(shader, "CityCrosswalk", new Color(0.82f, 0.81f, 0.76f));
+            m_CurbMaterial = MakeMaterial(shader, "CityCurb", new Color(0.60f, 0.59f, 0.56f));
+            m_StorefrontMaterial = MakeMaterial(shader, "CityStorefront", new Color(0.30f, 0.32f, 0.35f));
+            m_RoofMaterial = MakeMaterial(shader, "CityRoof", new Color(0.44f, 0.45f, 0.46f));
         }
 
         /// <summary>
@@ -209,6 +217,12 @@ namespace OpenCity.World
             m_GroundMaterial = config.groundMaterial;
             m_PavementMaterial = config.pavementMaterial;
             m_PropMaterials = config.propMaterials;
+            // Detail art is optional: a config that predates it falls back to the pavement asset, which is already in the
+            // build, so no new shader variant is pulled in and no renderer ever gets a null material.
+            m_CrosswalkMaterial = config.crosswalkMaterial != null ? config.crosswalkMaterial : config.pavementMaterial;
+            m_CurbMaterial = config.curbMaterial != null ? config.curbMaterial : config.pavementMaterial;
+            m_StorefrontMaterial = config.storefrontMaterial != null ? config.storefrontMaterial : config.pavementMaterial;
+            m_RoofMaterial = config.roofMaterial != null ? config.roofMaterial : config.pavementMaterial;
             m_MaterialsReady = true;
             return true;
         }
@@ -309,7 +323,7 @@ namespace OpenCity.World
             root.transform.SetParent(m_ChunkRoot != null ? m_ChunkRoot : transform, false);
             root.transform.position = m_Grid.ChunkOrigin(coord);
 
-            var ledger = new ChunkMeshLedger(8);
+            var ledger = new ChunkMeshLedger(12);
             var built = new BuiltChunk { Root = root, Ledger = ledger, Layout = layout };
             m_Built[coord.Id] = built;
 
@@ -317,6 +331,7 @@ namespace OpenCity.World
             built.Facades = BuildBuildings(layout, root.transform, ledger);
             BuildPavements(layout, root.transform, ledger);
             BuildProps(layout, root.transform, ledger);
+            BuildStreetDetail(layout, root.transform, ledger);
             BuildColliders(layout, root.transform);
 
             m_LiveMeshes += ledger.Count;
@@ -503,6 +518,66 @@ namespace OpenCity.World
         {
             CityMeshFactory.AppendBox(m_Vertices, m_Normals, m_Triangles, m_UVs,
                 (minX + maxX) * 0.5f, (minZ + maxZ) * 0.5f, maxX - minX, maxZ - minZ, 0f, 0.05f);
+        }
+
+        const int DetailCrosswalks = 0;
+        const int DetailCurbs = 1;
+        const int DetailStorefronts = 2;
+        const int DetailRoofs = 3;
+
+        /// <summary>
+        /// The four street-detail categories as four merged meshes: one renderer and one draw call each, never one per
+        /// stripe or per kerb. An empty category produces no mesh and no renderer, which is what an off switch looks like.
+        /// </summary>
+        void BuildStreetDetail(CityLayout layout, Transform parent, ChunkMeshLedger ledger)
+        {
+            BuildDetailMesh(layout, parent, ledger, DetailCrosswalks, m_CrosswalkMaterial);
+            BuildDetailMesh(layout, parent, ledger, DetailCurbs, m_CurbMaterial);
+            BuildDetailMesh(layout, parent, ledger, DetailStorefronts, m_StorefrontMaterial);
+            BuildDetailMesh(layout, parent, ledger, DetailRoofs, m_RoofMaterial);
+        }
+
+        /// <summary>One detail category: clear the shared buffers, emit through <see cref="CityDetailMesh"/>, publish one mesh.</summary>
+        void BuildDetailMesh(CityLayout layout, Transform parent, ChunkMeshLedger ledger, int category, Material material)
+        {
+            if (material == null) return;
+
+            ClearBuffers();
+            switch (category)
+            {
+                case DetailCrosswalks:
+                    CityDetailMesh.AppendCrosswalks(layout, m_Vertices, m_Normals, m_Triangles, m_UVs);
+                    break;
+                case DetailCurbs:
+                    CityDetailMesh.AppendCurbs(layout, m_Vertices, m_Normals, m_Triangles, m_UVs);
+                    break;
+                case DetailStorefronts:
+                    CityDetailMesh.AppendStorefronts(layout, m_Vertices, m_Normals, m_Triangles, m_UVs);
+                    break;
+                default:
+                    CityDetailMesh.AppendRoofFurniture(layout, m_Vertices, m_Normals, m_Triangles, m_UVs);
+                    break;
+            }
+
+            Mesh mesh = CityMeshFactory.Create(m_Vertices, m_Normals, m_Triangles, m_UVs, DetailName(category));
+            if (mesh == null) return;
+
+            ledger.Track(mesh);
+            var detail = new GameObject(DetailName(category));
+            detail.transform.SetParent(parent, false);
+            AddRenderer(detail, mesh, material);
+        }
+
+        /// <summary>Child name for one detail category; constant strings, so a chunk build allocates nothing here.</summary>
+        static string DetailName(int category)
+        {
+            switch (category)
+            {
+                case DetailCrosswalks: return "Crosswalks";
+                case DetailCurbs: return "Curbs";
+                case DetailStorefronts: return "Storefronts";
+                default: return "RoofFurniture";
+            }
         }
 
         /// <summary>One combined mesh per prop material for the whole cell: static boxes beat hundreds of renderers and an instancing pass.</summary>

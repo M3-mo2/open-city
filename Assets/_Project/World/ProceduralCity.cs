@@ -189,6 +189,160 @@ namespace OpenCity.World
             Kind + "(" + X.ToString("0.#") + "," + Z.ToString("0.#") + ")";
     }
 
+    /// <summary>Roof furniture kinds, so the builder can batch roof detail without re-reading the layout.</summary>
+    public enum RoofFurnitureKind
+    {
+        /// <summary>A rooftop air-conditioning block: one box sitting on the roof slab.</summary>
+        AcUnit = 0,
+
+        /// <summary>A parapet wall segment along one roof edge; four of them ring a roof.</summary>
+        Parapet = 1
+    }
+
+    /// <summary>
+    /// One painted zebra stripe on the asphalt at an intersection approach. Kept as a flat ground rectangle rather than a box:
+    /// road paint is 2 triangles per stripe, so a whole cell of crossings costs less than a single building.
+    /// </summary>
+    public readonly struct CrosswalkStripe
+    {
+        /// <summary>Plan rectangle of the paint, cell-local metres, inside a road surface.</summary>
+        public readonly CityRect Surface;
+
+        /// <summary>True when the stripe's long axis runs along X (it crosses an east-west road), false when it runs along Z.</summary>
+        public readonly bool AlongX;
+
+        /// <summary>Index of the intersection column (multiple of <see cref="CityLayoutConfig.cellSize"/> / blocks) the crossing belongs to.</summary>
+        public readonly int IntersectionX;
+
+        /// <summary>Index of the intersection row the crossing belongs to.</summary>
+        public readonly int IntersectionZ;
+
+        /// <summary>Which side of the intersection this approach leaves from: 0 = +X, 1 = -X, 2 = +Z, 3 = -Z.</summary>
+        public readonly int Approach;
+
+        public CrosswalkStripe(CityRect surface, bool alongX, int intersectionX, int intersectionZ, int approach)
+        {
+            Surface = surface;
+            AlongX = alongX;
+            IntersectionX = intersectionX;
+            IntersectionZ = intersectionZ;
+            Approach = approach;
+        }
+
+        public override string ToString() =>
+            "Stripe(" + Surface + " " + (AlongX ? "alongX" : "alongZ") + " at " + IntersectionX + "," + IntersectionZ + ")";
+    }
+
+    /// <summary>
+    /// One kerb segment along a road edge. It sits immediately outside the road surface — never on it — and stops short of
+    /// every crossing, which is what keeps a kerb from cutting through a pedestrian route.
+    /// </summary>
+    public readonly struct CurbStrip
+    {
+        /// <summary>Plan rectangle of the kerb, cell-local metres, flush with one road edge.</summary>
+        public readonly CityRect Surface;
+
+        /// <summary>True when the kerb runs along X (it is the edge of an east-west road).</summary>
+        public readonly bool AlongX;
+
+        /// <summary>Height above the asphalt, metres; the pavement slab tops out below it.</summary>
+        public readonly float Height;
+
+        /// <summary>True for the edge on the low side of the road (min Z for an east-west road, min X for a north-south one).</summary>
+        public readonly bool IsLowEdge;
+
+        public CurbStrip(CityRect surface, bool alongX, float height, bool isLowEdge)
+        {
+            Surface = surface;
+            AlongX = alongX;
+            Height = height;
+            IsLowEdge = isLowEdge;
+        }
+
+        public override string ToString() =>
+            "Curb(" + Surface + " h=" + Height.ToString("0.##") + (IsLowEdge ? " low" : " high") + ")";
+    }
+
+    /// <summary>
+    /// A ground-level shopfront band on the road-facing face of a building: a slab standing proud of the façade, 3-4 m tall,
+    /// which is what makes a street wall read as shops instead of a blank box.
+    /// </summary>
+    public readonly struct StorefrontSlot
+    {
+        /// <summary>Plan rectangle of the band, cell-local metres; it starts exactly on the footprint face and projects outwards.</summary>
+        public readonly CityRect Surface;
+
+        /// <summary>Index into <see cref="CityLayout.Buildings"/> of the building the band belongs to.</summary>
+        public readonly int BuildingIndex;
+
+        /// <summary>Height of the band above the ground, metres.</summary>
+        public readonly float Height;
+
+        /// <summary>Outward face: 0 = +Z, 1 = -Z, 2 = +X, 3 = -X.</summary>
+        public readonly int Side;
+
+        public StorefrontSlot(CityRect surface, int buildingIndex, float height, int side)
+        {
+            Surface = surface;
+            BuildingIndex = buildingIndex;
+            Height = height;
+            Side = side;
+        }
+
+        /// <summary>Rotation a mesh builder needs so a box's length runs along the face.</summary>
+        public float Yaw => Side >= 2 ? 90f : 0f;
+
+        public override string ToString() =>
+            "Storefront(b" + BuildingIndex + " " + Surface + " side=" + Side + " h=" + Height.ToString("0.#") + ")";
+    }
+
+    /// <summary>One rooftop box: an AC unit or a parapet segment, placed on the roof slab of a tall building.</summary>
+    public readonly struct RoofFurnitureSlot
+    {
+        /// <summary>Ground centre on X, cell-local metres.</summary>
+        public readonly float X;
+
+        /// <summary>Ground centre on Z, cell-local metres.</summary>
+        public readonly float Z;
+
+        /// <summary>Base height, equal to the roof of the building it sits on.</summary>
+        public readonly float Y;
+
+        /// <summary>Extent along X, metres.</summary>
+        public readonly float SizeX;
+
+        /// <summary>Extent along Z, metres.</summary>
+        public readonly float SizeZ;
+
+        /// <summary>Extent along Y, metres.</summary>
+        public readonly float Height;
+
+        /// <summary>What this box is.</summary>
+        public readonly RoofFurnitureKind Kind;
+
+        /// <summary>Index into <see cref="CityLayout.Buildings"/> of the building the box sits on.</summary>
+        public readonly int BuildingIndex;
+
+        public RoofFurnitureSlot(float x, float z, float y, float sizeX, float sizeZ, float height,
+            RoofFurnitureKind kind, int buildingIndex)
+        {
+            X = x;
+            Z = z;
+            Y = y;
+            SizeX = sizeX;
+            SizeZ = sizeZ;
+            Height = height;
+            Kind = kind;
+            BuildingIndex = buildingIndex;
+        }
+
+        /// <summary>Top of the box, metres.</summary>
+        public float Top => Y + Height;
+
+        public override string ToString() =>
+            Kind + "(b" + BuildingIndex + " " + X.ToString("0.#") + "," + Z.ToString("0.#") + " y=" + Y.ToString("0.#") + ")";
+    }
+
     /// <summary>One cell's generated content in cell-local metres: blocks, buildings, paved roads and prop slots, with a fingerprint used by the determinism tests.</summary>
     public sealed class CityLayout
     {
@@ -196,6 +350,10 @@ namespace OpenCity.World
         readonly List<CityBlock> m_Blocks = new List<CityBlock>(16);
         readonly List<CityRoad> m_Roads = new List<CityRoad>(24);
         readonly List<PropSlot> m_Props = new List<PropSlot>(64);
+        readonly List<CrosswalkStripe> m_Crosswalks = new List<CrosswalkStripe>(384);
+        readonly List<CurbStrip> m_Curbs = new List<CurbStrip>(64);
+        readonly List<StorefrontSlot> m_Storefronts = new List<StorefrontSlot>(72);
+        readonly List<RoofFurnitureSlot> m_Roofs = new List<RoofFurnitureSlot>(192);
 
         public CityLayout(ChunkCoord coord, int seed, float cellSize)
         {
@@ -228,6 +386,18 @@ namespace OpenCity.World
         /// <summary>Prop placements in generation order.</summary>
         public IReadOnlyList<PropSlot> Props => m_Props;
 
+        /// <summary>Crosswalk paint stripes, every one of them inside a road surface at an intersection approach.</summary>
+        public IReadOnlyList<CrosswalkStripe> Crosswalks => m_Crosswalks;
+
+        /// <summary>Kerb segments along the road edges, broken at every crossing.</summary>
+        public IReadOnlyList<CurbStrip> Curbs => m_Curbs;
+
+        /// <summary>Ground-level shopfront bands, one per building that fronts a road.</summary>
+        public IReadOnlyList<StorefrontSlot> Storefronts => m_Storefronts;
+
+        /// <summary>Rooftop boxes on buildings above the furniture threshold.</summary>
+        public IReadOnlyList<RoofFurnitureSlot> RoofFurniture => m_Roofs;
+
         /// <summary>Number of placed buildings.</summary>
         public int BuildingCount => m_Buildings.Count;
 
@@ -239,6 +409,18 @@ namespace OpenCity.World
 
         /// <summary>Number of prop slots placed.</summary>
         public int PropCount => m_Props.Count;
+
+        /// <summary>Number of crosswalk stripes placed.</summary>
+        public int CrosswalkCount => m_Crosswalks.Count;
+
+        /// <summary>Number of kerb segments placed.</summary>
+        public int CurbCount => m_Curbs.Count;
+
+        /// <summary>Number of shopfront bands placed.</summary>
+        public int StorefrontCount => m_Storefronts.Count;
+
+        /// <summary>Number of rooftop boxes placed.</summary>
+        public int RoofFurnitureCount => m_Roofs.Count;
 
         /// <summary>Shortest ground gap from a rectangle to any road surface; the connectivity assertion walks buildings through this.</summary>
         public float NearestRoadDistance(CityRect rect)
@@ -269,6 +451,10 @@ namespace OpenCity.World
         internal void AddBlock(CityBlock block) => m_Blocks.Add(block);
         internal void AddRoad(CityRoad road) => m_Roads.Add(road);
         internal void AddProp(PropSlot prop) => m_Props.Add(prop);
+        internal void AddCrosswalk(CrosswalkStripe stripe) => m_Crosswalks.Add(stripe);
+        internal void AddCurb(CurbStrip curb) => m_Curbs.Add(curb);
+        internal void AddStorefront(StorefrontSlot storefront) => m_Storefronts.Add(storefront);
+        internal void AddRoofFurniture(RoofFurnitureSlot slot) => m_Roofs.Add(slot);
 
         /// <summary>
         /// Textual fingerprint of everything that matters: same seed must produce the same string, a different seed must not.
@@ -283,6 +469,10 @@ namespace OpenCity.World
             sb.Append(" roads=").Append(m_Roads.Count);
             sb.Append(" buildings=").Append(m_Buildings.Count);
             sb.Append(" props=").Append(m_Props.Count);
+            sb.Append(" crosswalks=").Append(m_Crosswalks.Count);
+            sb.Append(" curbs=").Append(m_Curbs.Count);
+            sb.Append(" storefronts=").Append(m_Storefronts.Count);
+            sb.Append(" roofs=").Append(m_Roofs.Count);
 
             for (int i = 0; i < m_Buildings.Count; i++)
             {
@@ -296,6 +486,38 @@ namespace OpenCity.World
             {
                 PropSlot p = m_Props[i];
                 sb.Append("|p").Append((int)p.Kind).Append(':').Append(Key(p.X)).Append(':').Append(Key(p.Z));
+            }
+
+            for (int i = 0; i < m_Crosswalks.Count; i++)
+            {
+                CrosswalkStripe s = m_Crosswalks[i];
+                sb.Append("|cw").Append(s.AlongX ? 1 : 0).Append(':').Append(Key(s.Surface.MinX)).Append(':')
+                    .Append(Key(s.Surface.MinZ)).Append(':').Append(Key(s.Surface.MaxX)).Append(':')
+                    .Append(Key(s.Surface.MaxZ));
+            }
+
+            for (int i = 0; i < m_Curbs.Count; i++)
+            {
+                CurbStrip c = m_Curbs[i];
+                sb.Append("|k").Append(c.AlongX ? 1 : 0).Append(c.IsLowEdge ? 1 : 0).Append(':')
+                    .Append(Key(c.Surface.MinX)).Append(':').Append(Key(c.Surface.MinZ)).Append(':')
+                    .Append(Key(c.Surface.MaxX)).Append(':').Append(Key(c.Surface.MaxZ));
+            }
+
+            for (int i = 0; i < m_Storefronts.Count; i++)
+            {
+                StorefrontSlot s = m_Storefronts[i];
+                sb.Append("|sf").Append(s.BuildingIndex).Append(':').Append(s.Side).Append(':')
+                    .Append(Key(s.Surface.MinX)).Append(':').Append(Key(s.Surface.MinZ)).Append(':')
+                    .Append(Key(s.Surface.MaxX)).Append(':').Append(Key(s.Surface.MaxZ));
+            }
+
+            for (int i = 0; i < m_Roofs.Count; i++)
+            {
+                RoofFurnitureSlot r = m_Roofs[i];
+                sb.Append("|rf").Append((int)r.Kind).Append(':').Append(r.BuildingIndex).Append(':')
+                    .Append(Key(r.X)).Append(':').Append(Key(r.Z)).Append(':').Append(Key(r.Y)).Append(':')
+                    .Append(Key(r.SizeX)).Append(':').Append(Key(r.SizeZ));
             }
 
             return sb.ToString();
@@ -413,7 +635,243 @@ namespace OpenCity.World
                 }
             }
 
+            // 4. Street-level detail last, so the rng draws above are exactly the ones they always were: the buildings a
+            // seed produces do not move when a detail knob changes.
+            PlaceStreetDetail(layout, ref rng, config, cell, blocksPerAxis, half, step);
+
             return layout;
+        }
+
+        /// <summary>All four detail categories, in a fixed order so the rng stream is a function of (cell, seed, config) alone.</summary>
+        static void PlaceStreetDetail(CityLayout layout, ref CityRng rng, CityLayoutConfig config,
+            float cell, int blocksPerAxis, float half, float step)
+        {
+            if (config.crosswalkEnabled) PlaceCrosswalks(layout, config, cell, blocksPerAxis, half, step);
+            PlaceCurbs(layout, config, cell, blocksPerAxis, half, step);
+            PlaceStorefronts(layout, config);
+            PlaceRoofFurniture(layout, ref rng, config);
+        }
+
+        /// <summary>
+        /// Zebra crossings on all four approaches of every intersection: a corridor just outside the junction square, with
+        /// stripes running along the direction of vehicle travel. Approaches that would fall outside the cell are skipped
+        /// rather than clipped, so a crossing is never half a band and the neighbouring cell draws the matching half.
+        /// </summary>
+        static void PlaceCrosswalks(CityLayout layout, CityLayoutConfig config, float cell, int blocksPerAxis, float half, float step)
+        {
+            float corridor = Mathf.Clamp(config.crosswalkWidth, 1.5f, 6f);
+            float gap = Mathf.Clamp(config.crosswalkGap, 0.4f, 4f);
+            float stripe = Mathf.Clamp(config.crosswalkStripeWidth, 0.2f, 1.2f);
+            float pitch = stripe + Mathf.Clamp(config.crosswalkStripeGap, 0.1f, 2f);
+            const float paintInset = 0.5f; // keep the paint off the kerb line
+
+            for (int ix = 0; ix <= blocksPerAxis; ix++)
+            {
+                float px = ix * step;
+                for (int iz = 0; iz <= blocksPerAxis; iz++)
+                {
+                    float pz = iz * step;
+
+                    // Crossing the east-west road: corridor across Z, stripes long in X, east and west of the junction.
+                    float z0 = Mathf.Max(0f, pz - half) + paintInset;
+                    float z1 = Mathf.Min(cell, pz + half) - paintInset;
+                    AddCrossing(layout, px + half + gap, z0, px + half + gap + corridor, z1, true, ix, iz, 0, stripe, pitch, cell);
+                    AddCrossing(layout, px - half - gap - corridor, z0, px - half - gap, z1, true, ix, iz, 1, stripe, pitch, cell);
+
+                    // Crossing the north-south road: corridor across X, stripes long in Z, north and south of the junction.
+                    float x0 = Mathf.Max(0f, px - half) + paintInset;
+                    float x1 = Mathf.Min(cell, px + half) - paintInset;
+                    AddCrossing(layout, x0, pz + half + gap, x1, pz + half + gap + corridor, false, ix, iz, 2, stripe, pitch, cell);
+                    AddCrossing(layout, x0, pz - half - gap - corridor, x1, pz - half - gap, false, ix, iz, 3, stripe, pitch, cell);
+                }
+            }
+        }
+
+        /// <summary>Fills one crossing corridor with stripes, or nothing when the corridor is not wholly inside the cell.</summary>
+        static void AddCrossing(CityLayout layout, float minX, float minZ, float maxX, float maxZ, bool alongX,
+            int ix, int iz, int approach, float stripe, float pitch, float cell)
+        {
+            if (minX < -0.001f || minZ < -0.001f || maxX > cell + 0.001f || maxZ > cell + 0.001f) return;
+            if (maxX - minX <= 0.5f || maxZ - minZ <= 0.5f) return;
+
+            float from = alongX ? minZ : minX;
+            float to = alongX ? maxZ : maxX;
+
+            for (float t = from; t + stripe <= to + 0.001f; t += pitch)
+            {
+                CityRect paint = alongX
+                    ? new CityRect(minX, t, maxX, t + stripe)
+                    : new CityRect(t, minZ, t + stripe, maxZ);
+                layout.AddCrosswalk(new CrosswalkStripe(paint, alongX, ix, iz, approach));
+            }
+        }
+
+        /// <summary>
+        /// Kerbs on both edges of every road, broken at each crossing band so a kerb never cuts through the junction or
+        /// through a pedestrian route. An edge that would fall outside the cell is skipped: the neighbouring cell owns it.
+        /// </summary>
+        static void PlaceCurbs(CityLayout layout, CityLayoutConfig config, float cell, int blocksPerAxis, float half, float step)
+        {
+            float width = Mathf.Clamp(config.curbWidth, 0.1f, 1.5f);
+            float height = Mathf.Clamp(config.curbHeight, 0.02f, 0.5f);
+
+            for (int r = 0; r < layout.RoadCount; r++)
+            {
+                CityRoad road = layout.Roads[r];
+                float cursor = 0f;
+
+                for (int c = 0; c <= blocksPerAxis; c++)
+                {
+                    float crossingStart = Mathf.Max(0f, c * step - half);
+                    float crossingEnd = Mathf.Min(cell, c * step + half);
+
+                    if (crossingStart > cursor)
+                    {
+                        AddCurbSegment(layout, road, cursor, crossingStart, width, height, cell, cursor > 0f, true);
+                    }
+
+                    if (crossingEnd > cursor) cursor = crossingEnd;
+                }
+
+                if (cursor < cell) AddCurbSegment(layout, road, cursor, cell, width, height, cell, cursor > 0f, false);
+            }
+        }
+
+        /// <summary>
+        /// One straight kerb run: both road edges over the length span, each dropped when it would leave the cell. The ends
+        /// that meet a crossing are pulled back by the kerb width, so the two kerbs on a corner never occupy the same square.
+        /// </summary>
+        static void AddCurbSegment(CityLayout layout, CityRoad road, float from, float to, float width, float height,
+            float cell, bool trimStart, bool trimEnd)
+        {
+            if (trimStart) from += width;
+            if (trimEnd) to -= width;
+            if (to - from <= 0.4f) return;
+
+            CityRect surface = road.Surface;
+            if (road.AlongX)
+            {
+                if (surface.MinZ >= width) layout.AddCurb(new CurbStrip(new CityRect(from, surface.MinZ - width, to, surface.MinZ), true, height, true));
+                if (surface.MaxZ + width <= cell) layout.AddCurb(new CurbStrip(new CityRect(from, surface.MaxZ, to, surface.MaxZ + width), true, height, false));
+            }
+            else
+            {
+                if (surface.MinX >= width) layout.AddCurb(new CurbStrip(new CityRect(surface.MinX - width, from, surface.MinX, to), false, height, true));
+                if (surface.MaxX + width <= cell) layout.AddCurb(new CurbStrip(new CityRect(surface.MaxX, from, surface.MaxX + width, to), false, height, false));
+            }
+        }
+
+        /// <summary>
+        /// A shopfront band on the road-facing face of every building: the face with the shortest clearance to a road wins,
+        /// the band starts exactly on that face and projects <see cref="CityLayoutConfig.storefrontDepth"/> towards the street.
+        /// </summary>
+        static void PlaceStorefronts(CityLayout layout, CityLayoutConfig config)
+        {
+            float height = Mathf.Clamp(config.storefrontHeight, 2f, 5f);
+            float depth = Mathf.Clamp(config.storefrontDepth, 0.05f, 0.8f);
+            const float endInset = 0.6f; // leave the corners of the façade bare, so two bands never touch
+
+            for (int i = 0; i < layout.BuildingCount; i++)
+            {
+                CityBuilding building = layout.Buildings[i];
+                CityRect footprint = building.Footprint;
+
+                float best = float.MaxValue;
+                int side = -1;
+                for (int s = 0; s < 4; s++)
+                {
+                    float distance = layout.NearestRoadDistance(FaceLine(footprint, s));
+                    if (distance < best - 0.001f)
+                    {
+                        best = distance;
+                        side = s;
+                    }
+                }
+
+                // Every footprint is in a block bounded by roads on all four sides, so a side always exists. The nearest
+                // footprint is at least 2 * setback (3 m by default) from its neighbour, which is why a 0.25 m band can
+                // never reach into the building next door.
+                if (side < 0) continue;
+
+                CityRect band;
+                switch (side)
+                {
+                    case 0: band = new CityRect(footprint.MinX + endInset, footprint.MaxZ, footprint.MaxX - endInset, footprint.MaxZ + depth); break;
+                    case 1: band = new CityRect(footprint.MinX + endInset, footprint.MinZ - depth, footprint.MaxX - endInset, footprint.MinZ); break;
+                    case 2: band = new CityRect(footprint.MaxX, footprint.MinZ + endInset, footprint.MaxX + depth, footprint.MaxZ - endInset); break;
+                    default: band = new CityRect(footprint.MinX - depth, footprint.MinZ + endInset, footprint.MinX, footprint.MaxZ - endInset); break;
+                }
+
+                // Only the length along the façade has to be wide enough to read as a shop; the depth is deliberately thin.
+                float alongFace = side < 2 ? band.Width : band.Depth;
+                if (alongFace < 2f) continue;
+                layout.AddStorefront(new StorefrontSlot(band, i, height, side));
+            }
+        }
+
+        /// <summary>The line of one footprint face: a zero-depth rectangle, so a road-distance query measures that face alone.</summary>
+        static CityRect FaceLine(CityRect footprint, int side)
+        {
+            switch (side)
+            {
+                case 0: return new CityRect(footprint.MinX, footprint.MaxZ, footprint.MaxX, footprint.MaxZ);
+                case 1: return new CityRect(footprint.MinX, footprint.MinZ, footprint.MaxX, footprint.MinZ);
+                case 2: return new CityRect(footprint.MaxX, footprint.MinZ, footprint.MaxX, footprint.MaxZ);
+                default: return new CityRect(footprint.MinX, footprint.MinZ, footprint.MinX, footprint.MaxZ);
+            }
+        }
+
+        /// <summary>
+        /// Rooftop clutter on buildings at or above <see cref="CityLayoutConfig.roofFurnitureMinHeight"/>: a parapet ring on most
+        /// of them, one or two AC blocks on some. Nothing is placed on a low-rise roof — from the street it would never be seen,
+        /// and the triangle budget is better spent on the frontage.
+        /// </summary>
+        static void PlaceRoofFurniture(CityLayout layout, ref CityRng rng, CityLayoutConfig config)
+        {
+            float threshold = Mathf.Max(3f, config.roofFurnitureMinHeight);
+            float chance = Mathf.Clamp01(config.roofFurnitureChance);
+            float parapetChance = Mathf.Clamp01(config.parapetChance);
+            const float parapetThickness = 0.25f;
+            const float parapetHeight = 0.55f;
+
+            for (int i = 0; i < layout.BuildingCount; i++)
+            {
+                CityBuilding building = layout.Buildings[i];
+                if (building.Height < threshold) continue;
+
+                // The roll is taken for every tall building, whether or not it wins, so a slot's position does not depend
+                // on how many lower buildings a cell happens to have.
+                float roll = rng.NextFloat();
+
+                CityRect roof = building.Footprint.Inset(0.15f);
+                if (roll <= parapetChance && roof.Width > parapetThickness * 2f && roof.Depth > parapetThickness * 2f)
+                {
+                    float y = building.Height;
+                    layout.AddRoofFurniture(new RoofFurnitureSlot(roof.CenterX, roof.MaxZ - parapetThickness * 0.5f, y,
+                        roof.Width, parapetThickness, parapetHeight, RoofFurnitureKind.Parapet, i));
+                    layout.AddRoofFurniture(new RoofFurnitureSlot(roof.CenterX, roof.MinZ + parapetThickness * 0.5f, y,
+                        roof.Width, parapetThickness, parapetHeight, RoofFurnitureKind.Parapet, i));
+                    layout.AddRoofFurniture(new RoofFurnitureSlot(roof.MinX + parapetThickness * 0.5f, roof.CenterZ, y,
+                        parapetThickness, roof.Depth, parapetHeight, RoofFurnitureKind.Parapet, i));
+                    layout.AddRoofFurniture(new RoofFurnitureSlot(roof.MaxX - parapetThickness * 0.5f, roof.CenterZ, y,
+                        parapetThickness, roof.Depth, parapetHeight, RoofFurnitureKind.Parapet, i));
+                }
+
+                if (rng.NextFloat() > chance) continue;
+
+                CityRect pad = roof.Inset(1.6f);
+                if (pad.Width < 1.6f || pad.Depth < 1.4f) continue;
+
+                int units = rng.NextFloat() < 0.4f ? 2 : 1;
+                for (int u = 0; u < units; u++)
+                {
+                    // Two units sit in opposite halves of the roof pad so they cannot overlap.
+                    float x = units == 1 ? pad.CenterX : Mathf.Lerp(pad.MinX + 0.9f, pad.MaxX - 0.9f, u);
+                    float z = units == 1 ? pad.CenterZ : (u == 0 ? pad.MinZ + 0.7f : pad.MaxZ - 0.7f);
+                    layout.AddRoofFurniture(new RoofFurnitureSlot(x, z, building.Height, 1.8f, 1.2f, 1.05f,
+                        RoofFurnitureKind.AcUnit, i));
+                }
+            }
         }
 
         /// <summary>Splits a block into lots and turns each lot into a footprint, inset by the setback so nothing fronts the kerb.</summary>

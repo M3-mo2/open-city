@@ -20,6 +20,24 @@ nine 256 m chunks → `64, 64, 64, 64, 32, 48, 64, 64, 64` buildings; max 64, me
 What the greybox already spends per chunk (`64` buildings, 4 blocks, 76 props): buildings 768 tris, ground 12,
 pavement 192, props ≈ 1,824. **≈ 2.8 k of the 42 k is in use**, so virtually the whole LOD0 budget belongs to art.
 
+## Street detail (crosswalks, kerbs, shopfronts, roof furniture)
+
+Measured on real built chunks, seed 7, default `CityLayoutConfig`, 4×4 cells (`StreetDetailBudgetTests`):
+
+| Category | Per chunk | Derivation |
+|---|---|---|
+| Crosswalks | **336** | 2 tris per painted stripe, 168 stripes at `blocksPerAxis = 2` |
+| Kerbs | **192** | 12 tris per segment, 16 segments per cell (two roads broken at their crossings) |
+| Shopfronts | **768** | 12 tris per band, one band per building (64) |
+| Roof furniture | **1,212 – 2,268** | 12 tris per box: parapets (4 per tall building) plus 1–2 AC units |
+| **Detail total** | **2,748 – 3,564** | 7–8 % of the 42 k LOD0 budget |
+
+Worst chunk in the sample: **6,360 triangles** of 42,000 (15 %), detail included; the largest cell's detail is 3,564.
+The cost is bounded by construction, not by a cap: stripes are quads (not boxes), kerbs are cut at every junction, and
+roof clutter only lands on buildings above `roofFurnitureMinHeight`. Densities are config values
+(`crosswalkStripeWidth`/`Gap`, `curbWidth`, `storefrontDepth`, `roofFurnitureChance`), so a denser city is a data edit.
+The detail lives in the LOD0 chunk mesh only; it is the first thing a chunk-level LOD should drop.
+
 ## Per building / per façade instance
 
 With the default density, a chunk is 64 buildings worst case:
@@ -46,13 +64,13 @@ the WebGL frame is sized for.
 
 | Contributor | Count |
 |---|---|
-| Fixed per chunk (ground, pavement, props, combined buildings) | 4 × 12 = 48 |
+| Fixed per chunk (ground, pavement, props, combined buildings, crosswalks, kerbs, shopfronts, roof furniture) | 8 × 12 = 96 |
 | Façade instances, 64 per chunk | 64 × 12 = 768 |
 | Sky, UI, player, traffic | ≈ 40 |
-| **Total** | **≈ 856 of 1,200** |
+| **Total** | **≈ 904 of 1,200** |
 
-So the ceiling for façade instances is **88 per chunk**: 88 × 12 = 1,056 + 48 fixed + 40 UI/sky/actors = 1,144, inside
-1,200. Treat **64 per chunk** as the target (the measured maximum) and 88 as the hard stop; `CityBuilder` draws one
+So the ceiling for façade instances is **84 per chunk**: 84 × 12 = 1,008 + 96 fixed + 40 UI/sky/actors = 1,144, inside
+1,200. Treat **64 per chunk** as the target (the measured maximum) and 84 as the hard stop; `CityBuilder` draws one
 instance per building, so this is a density argument, not a code one.
 
 ## Texture memory
