@@ -73,6 +73,34 @@ namespace OpenCity.World
         static Vector3 Rotate(Vector3 local, float centerX, float centerZ, float cos, float sin) =>
             new Vector3(centerX + local.x * cos + local.z * sin, local.y, centerZ - local.x * sin + local.z * cos);
 
+        /// <summary>
+        /// Writes a flat upward-facing quad: 4 vertices and 2 triangles. Road paint is a decal-sized surface, so a stripe is a
+        /// quad rather than a box — a twelve-triangle slab would cost six times as much for a face nobody can see.
+        /// </summary>
+        public static void AppendQuad(List<Vector3> vertices, List<Vector3> normals, List<int> triangles, List<Vector2> uvs,
+            float minX, float minZ, float maxX, float maxZ, float y)
+        {
+            int baseIndex = vertices.Count;
+            vertices.Add(new Vector3(minX, y, minZ));
+            vertices.Add(new Vector3(minX, y, maxZ));
+            vertices.Add(new Vector3(maxX, y, maxZ));
+            vertices.Add(new Vector3(maxX, y, minZ));
+
+            for (int i = 0; i < 4; i++) normals.Add(Vector3.up);
+
+            uvs.Add(new Vector2(0f, 0f));
+            uvs.Add(new Vector2(0f, maxZ - minZ));
+            uvs.Add(new Vector2(maxX - minX, maxZ - minZ));
+            uvs.Add(new Vector2(maxX - minX, 0f));
+
+            triangles.Add(baseIndex);
+            triangles.Add(baseIndex + 1);
+            triangles.Add(baseIndex + 2);
+            triangles.Add(baseIndex);
+            triangles.Add(baseIndex + 2);
+            triangles.Add(baseIndex + 3);
+        }
+
         /// <summary>Materialises a flat vertex stream into a named mesh; empty streams return null so a caller can skip a band.</summary>
         public static Mesh Create(List<Vector3> vertices, List<Vector3> normals, List<int> triangles, List<Vector2> uvs, string name)
         {
