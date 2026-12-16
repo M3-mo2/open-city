@@ -93,6 +93,65 @@ namespace OpenCity.World
                 Mathf.Max(0.01f, building.Footprint.Depth / module));
         }
 
+        /// <summary>
+        /// Copies the catalog's façade models into the bands they were bucketed for and switches the master switch on when at
+        /// least one band got art. Returns the number of bands that gained prefabs, so the caller can tell "no art" from
+        /// "art everywhere" without inspecting the array.
+        /// </summary>
+        public int FillFrom(ArtCatalog catalog)
+        {
+            if (catalog == null) return 0;
+
+            // New band objects, never mutations of the ones handed in: a copy of the shipped asset must not be able to
+            // write through to it just because both share a FacadeBand instance.
+            int count = Mathf.Max(ArtCatalog.BandCount, bands != null ? bands.Length : 0);
+            var filled = new FacadeBand[count];
+            int withArt = 0;
+
+            for (int band = 0; band < count; band++)
+            {
+                string label = bands != null && band < bands.Length && bands[band] != null && !string.IsNullOrEmpty(bands[band].name)
+                    ? bands[band].name
+                    : "band" + band;
+
+                GameObject[] facades = catalog.FacadesForBand(band);
+                if (facades == null || facades.Length == 0)
+                {
+                    // No art for this band: keep whatever the template had (usually an empty slot) instead of wiping it.
+                    GameObject[] kept = bands != null && band < bands.Length && bands[band] != null ? bands[band].facades : null;
+                    filled[band] = new FacadeBand { name = label, facades = kept ?? new GameObject[0] };
+                    continue;
+                }
+
+                filled[band] = new FacadeBand { name = label, facades = facades };
+                withArt++;
+            }
+
+            bands = filled;
+            if (withArt > 0) useModularFacades = true;
+            return withArt;
+        }
+
+        /// <summary>
+        /// A palette for this run: a copy of <paramref name="template"/> filled from the catalog, so the shipped asset is never
+        /// written to at play time. Returns the template untouched when the catalog has no façades, which is how a build
+        /// without art keeps the greybox that the asset already describes.
+        /// </summary>
+        public static ModularFacadePalette FromCatalog(ModularFacadePalette template, ArtCatalog catalog)
+        {
+            if (catalog == null || !catalog.HasFacades) return template;
+
+            ModularFacadePalette palette = template != null
+                ? Instantiate(template)
+                : CreateInstance<ModularFacadePalette>();
+
+            if (palette == null) return template;
+
+            // A runtime copy must never be saved over the asset; the copy exists only for this session.
+            palette.hideFlags = HideFlags.DontSave;
+            return palette.FillFrom(catalog) > 0 ? palette : template;
+        }
+
         void OnValidate()
         {
             moduleSize = Mathf.Max(0.01f, moduleSize);

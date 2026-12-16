@@ -133,15 +133,20 @@ namespace OpenCity.World
         [Tooltip("Sun compass direction, degrees. Fixed for the whole day at our latitude.")]
         [Range(0f, 360f)] public float sunAzimuth = 200f;
 
-        [Tooltip("Directional light intensity over the day; x = normalized time, y = 0..1 of maxIntensity.")]
+        [Tooltip("Directional light intensity over the day; x = normalized time, y = 0..1 of maxIntensity. " +
+                 "The 0.30-0.50 plateau is what makes 0.38 (the start hour) read as full morning light rather " +
+                 "than a dim dawn: the old curve reached only 0.63 of its peak (0.85 intensity) at that hour.")]
         public AnimationCurve sunIntensity = new AnimationCurve(
             new Keyframe(0f, 0.02f), new Keyframe(0.22f, 0.35f), new Keyframe(0.25f, 0.45f),
-            new Keyframe(0.5f, 1f), new Keyframe(0.75f, 0.45f), new Keyframe(0.78f, 0.35f), new Keyframe(1f, 0.02f));
+            new Keyframe(0.30f, 0.95f), new Keyframe(0.38f, 1f), new Keyframe(0.5f, 1f),
+            new Keyframe(0.70f, 0.95f), new Keyframe(0.75f, 0.45f), new Keyframe(0.78f, 0.45f), new Keyframe(1f, 0.02f));
 
-        [Tooltip("Ambient intensity over the day, same x axis as the sun curve.")]
+        [Tooltip("Ambient intensity over the day, same x axis as the sun curve. The 0.0 and 0.25 keys are the " +
+                 "shipped night values; the 0.30-0.38 shoulder is what lifts a wall the sun does not hit.")]
         public AnimationCurve ambientIntensity = new AnimationCurve(
-            new Keyframe(0f, 0.12f), new Keyframe(0.25f, 0.4f), new Keyframe(0.5f, 0.85f),
-            new Keyframe(0.75f, 0.4f), new Keyframe(1f, 0.12f));
+            new Keyframe(0f, 0.12f), new Keyframe(0.22f, 0.36f), new Keyframe(0.25f, 0.40f),
+            new Keyframe(0.30f, 0.95f), new Keyframe(0.38f, 0.92f), new Keyframe(0.5f, 0.85f),
+            new Keyframe(0.70f, 0.85f), new Keyframe(0.75f, 0.40f), new Keyframe(0.78f, 0.32f), new Keyframe(1f, 0.12f));
 
         [Tooltip("Sun tint over the day: night blue, sunrise amber, noon white.")]
         public Gradient sunColour = DefaultSunColour();
@@ -149,10 +154,12 @@ namespace OpenCity.World
         [Tooltip("Ambient/sky tint over the day, kept flatter than the sun so shadows never go black.")]
         public Gradient ambientColour = DefaultAmbientColour();
 
-        [Tooltip("Peak directional light intensity the sun curve multiplies, in Unity units.")]
-        [Min(0f)] public float maxSunIntensity = 1.35f;
+        [Tooltip("Peak directional light intensity the sun curve multiplies, in Unity units. 1.9 puts mid-morning " +
+                 "at 1.9 after the 0.38 key, so a URP Lit façade at 0.5 albedo lands near 0.9 linear before ACES.")]
+        [Min(0f)] public float maxSunIntensity = 1.9f;
 
-        [Tooltip("Peak ambient intensity, in Unity units.")]
+        [Tooltip("Peak ambient intensity, in Unity units. Unchanged, so midnight stays at 0.12; the morning lift " +
+                 "comes from the curve, not from a new ceiling.")]
         [Min(0f)] public float maxAmbientIntensity = 1f;
 
         /// <summary>Sun intensity at a normalized day time, already scaled by the peak.</summary>
@@ -178,7 +185,11 @@ namespace OpenCity.World
                 new[]
                 {
                     new GradientColorKey(new Color(0.16f, 0.22f, 0.42f), 0f),
-                    new GradientColorKey(new Color(0.85f, 0.52f, 0.30f), 0.25f),
+                    new GradientColorKey(new Color(0.72f, 0.46f, 0.30f), 0.22f),
+                    new GradientColorKey(new Color(0.92f, 0.62f, 0.40f), 0.25f),
+                    // Mid-morning is already neutral white: without this key 0.38 sits between the amber sunrise
+                    // and noon white and hands the whole city an orange cast.
+                    new GradientColorKey(new Color(1f, 0.96f, 0.90f), 0.38f),
                     new GradientColorKey(new Color(1f, 0.97f, 0.92f), 0.5f),
                     new GradientColorKey(new Color(0.90f, 0.58f, 0.34f), 0.75f),
                     new GradientColorKey(new Color(0.16f, 0.22f, 0.42f), 1f)
@@ -197,8 +208,10 @@ namespace OpenCity.World
                 new[]
                 {
                     new GradientColorKey(new Color(0.10f, 0.13f, 0.22f), 0f),
-                    new GradientColorKey(new Color(0.42f, 0.40f, 0.45f), 0.25f),
-                    new GradientColorKey(new Color(0.62f, 0.68f, 0.78f), 0.5f),
+                    new GradientColorKey(new Color(0.50f, 0.52f, 0.58f), 0.25f),
+                    // Sky bounce at 0.38: bright enough that a wall in shadow still shows its material.
+                    new GradientColorKey(new Color(0.70f, 0.76f, 0.86f), 0.38f),
+                    new GradientColorKey(new Color(0.68f, 0.75f, 0.85f), 0.5f),
                     new GradientColorKey(new Color(0.45f, 0.38f, 0.38f), 0.75f),
                     new GradientColorKey(new Color(0.10f, 0.13f, 0.22f), 1f)
                 },

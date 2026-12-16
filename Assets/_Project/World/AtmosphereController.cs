@@ -26,8 +26,9 @@ namespace OpenCity.World
         [Tooltip("Write RenderSettings.fog as well, so URP Lit props and pavement fade with the same haze.")]
         [SerializeField] bool m_DriveBuiltInFog = true;
 
-        [Tooltip("Peak sun intensity the day cycle can reach, used to normalise the sky's sun disk brightness.")]
-        [Min(0.01f)] [SerializeField] float m_MaxSunIntensity = 1.35f;
+        [Tooltip("Peak sun intensity the day cycle can reach, used to normalise the sky's sun disk brightness. " +
+                 "Must match TimeOfDaySettings.maxSunIntensity (1.9) or the disk saturates before noon.")]
+        [Min(0.01f)] [SerializeField] float m_MaxSunIntensity = 1.9f;
 
         [Header("Sun Grade (applied after the day cycle, in LateUpdate)")]
         [Tooltip("How far the sun colour is pulled towards the dusk tint while the sun sits on the horizon. 0 = off.")]
