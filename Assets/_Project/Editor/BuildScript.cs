@@ -18,11 +18,12 @@ namespace OpenCity.Editor
         public static void BuildWebGL()
         {
 
-            // Disabled on purpose: a pre-compressed .br body loses its Content-Encoding when it passes through
-            // an edge/CDN, so the browser gets brotli bytes it never asked to decode and Unity dies before
-            // instantiate (observed: 25 MB body delivered as identity through a Cloudflare tunnel). Left
-            // uncompressed, every CDN and static host compresses it on the wire correctly.
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
+            // Brotli, pre-compressed at build time. The host is Zerops, which serves the files exactly as given, so a
+            // .br body is delivered with Content-Encoding: br and the browser decompresses it — the deploy must send
+            // that header (see the PR note). The earlier "mangled build" was a Cloudflare tunnel that stripped
+            // Content-Encoding, leaving the browser to parse brotli bytes as the .wasm; with no edge proxy in front of
+            // Zerops that failure mode is gone, and brotli cuts the download by roughly a third versus Disabled.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.memorySize = 1024;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.WebGL, ScriptingImplementation.IL2CPP);

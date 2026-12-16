@@ -259,8 +259,22 @@ namespace OpenCity.World
             for (int band = 0; band < bands; band++)
             {
                 if (m_Art.FacadesForBand(band).Length == 0) continue;
-                m_FacadeMaterials[band] = m_Art.CreateBandMaterial(band, TintOf(m_BuildingMaterials[band], Color.gray));
+                // The atlas carries the building colour; multiply it by a near-white band tint, never by the dark
+                // greybox palette colour, or every textured façade comes out as the same dark box.
+                m_FacadeMaterials[band] = m_Art.CreateBandMaterial(band,
+                    ArtCatalog.FacadeTint(TintOf(m_BuildingMaterials[band], Color.gray)));
             }
+        }
+
+        /// <summary>
+        /// The atlas material a band's façades are drawn with; null when that band has no art or no shader.
+        /// Exposed so the HUD/diagnostics and the tests can prove the atlas is bound without reaching into a chunk.
+        /// </summary>
+        public Material FacadeMaterialFor(int band)
+        {
+            return m_FacadeMaterials != null && band >= 0 && band < m_FacadeMaterials.Length
+                ? m_FacadeMaterials[band]
+                : null;
         }
 
         /// <summary>Metres one tile of each surface texture covers; the generator's UVs are authored in metres.</summary>
@@ -559,10 +573,21 @@ namespace OpenCity.World
                 GameObject instance = UnityEngine.Object.Instantiate(prefab, facadeRoot, false);
                 if (instance == null) continue;
 
-                Material facadeMaterial = m_FacadeMaterials != null && band < m_FacadeMaterials.Length
-                    ? m_FacadeMaterials[band]
-                    : null;
-                if (facadeMaterial != null) ArtCatalog.ApplyMaterial(instance, facadeMaterial);
+                Material facadeMaterial = FacadeMaterialFor(band);
+                if (m_Art != null)
+                {
+                    // Every renderer under the instance must end up sampling the atlas: the FBX import ships no
+                    // materials at all (materialImportMode = None), so without this the façade draws untextured.
+                    m_Art.BindFacadeMaterials(instance, facadeMaterial);
+                }
+                else if (facadeMaterial != null)
+                {
+                    ArtCatalog.ApplyMaterial(instance, facadeMaterial);
+                }
+                else
+                {
+                    ArtCatalog.ReportMissingFacadeMaterial(instance.GetComponentsInChildren<Renderer>(true).Length);
+                }
 
                 Transform t = instance.transform;
                 t.localPosition = new Vector3(building.CenterX, 0f, building.CenterZ);

@@ -160,7 +160,7 @@ namespace OpenCity.Bootstrap
             m_Rig = playerRoot.gameObject.AddComponent<PlayerRig>();
             m_Rig.Configure(motor, controller, characterRoot, vehicle, carRoot, walkCamera, chaseCamera, m_City);
 
-            m_Traffic = CreateTraffic(walkCamera, spawn, centreCell);
+            m_Traffic = CreateTraffic(walkCamera, spawn, centreCell, art);
             CreateHud();
 
             m_Telemetry = new BootstrapTelemetry { Rig = m_Rig, City = m_City, Director = m_Traffic, View = m_Traffic != null ? m_Traffic.GetComponent<TrafficView>() : null };
@@ -349,7 +349,7 @@ namespace OpenCity.Bootstrap
             return builder;
         }
 
-        TrafficDirector CreateTraffic(Camera camera, Vector3 spawn, ChunkCoord centreCell)
+        TrafficDirector CreateTraffic(Camera camera, Vector3 spawn, ChunkCoord centreCell, ArtCatalog art)
         {
             if (!m_SpawnTraffic) return null;
 
@@ -361,6 +361,9 @@ namespace OpenCity.Bootstrap
 
             CityLayout layout = ProceduralCity.Generate(centreCell, m_Seed, m_CityLayout);
             var view = go.AddComponent<TrafficView>();
+            // The catalog's cars and animated character: without this line the actors stay grey primitives even
+            // though the models are committed.
+            view.Catalog = art;
             if (m_CityLayout != null)
             {
                 // Materials that ship inside the build; Shader.Find cannot resurrect a stripped URP shader.

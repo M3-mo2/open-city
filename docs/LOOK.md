@@ -86,6 +86,15 @@ The occlusion reaches the *custom* shaders because both read `_SCREEN_SPACE_OCCL
 `GetScreenSpaceAmbientOcclusion` — URP applies AO in the opaque shader, not as a post pass, so a shader that ignores
 the keyword pays for the AO pass and shows none of it.
 
+## 3b. The sun ramp (`World/Config/WorldConfig.cs`)
+
+`TimeOfDaySettings` is the source of the hourly look: `sunIntensity` peaks at 1.9 (`maxSunIntensity`) and holds a
+0.30-0.50 shoulder, so 0.38 — the session start hour — gets 1.9 rather than the old 0.85. `sunColour` adds a
+`(1.00,0.96,0.90)` key at 0.38 so mid-morning is neutral white instead of the amber handed over from sunrise, and
+`ambientIntensity` rises to 0.92 at 0.38 with an ambient tint of `(0.70,0.76,0.86)`. The 0.0 keys are untouched
+(0.02 sun / 0.12 ambient), and the sun sits below its 0.06 floor at midnight either way, so the 0.0 look is unchanged. The fog and sky values above move with
+them: `dayZenith (0.22,0.40,0.74)`, `dayHorizon (0.74,0.82,0.92)`, `dayFog (0.68,0.75,0.84)`, `dayDensity 0.0013`.
+
 ## 4. Atmosphere (`World/AtmosphereController.cs`)
 
 `AtmosphereRamp` (pure, tested) blends three keyed palettes by sun elevation; `AtmosphereController` publishes the
@@ -93,7 +102,7 @@ result and drives `RenderSettings` fog and the skybox material.
 
 | Parameter | Value | Visual effect |
 |---|---|---|
-| `dayFog` density | 0.0022 /m | 180 m visibility: the far end of a street is hazy, not gone |
+| `dayFog` density | 0.0013 /m | 256 m (two blocks) at ~72% transmission: a mid-morning street reads deep, not hazy |
 | `duskDensity` | 0.0046 /m | Sunset thickens and warms the air; the strongest "this is not a greybox" cue |
 | `nightDensity` | 0.0028 /m | Enough to go blue at night without eating the lit windows |
 | `heightFalloff` | 0.055 /m | Scale height ≈18 m: street canyons fill with haze, tower tops stay clear |
@@ -104,7 +113,7 @@ result and drives `RenderSettings` fog and the skybox material.
 | `sunIntensityFloor` | 0.06 | The directional light never drops below this, so night façades keep a direction (a faint moon) instead of collapsing to flat ambient |
 | `NightFactor` | `clamp01(-elevation / 9°)` | 0 with the sun up, 1 once it is 9° below the horizon |
 | `DuskFactor` | `clamp01(1 - abs(elevation) / 18°)` | The sunset window, ±18° around the horizon |
-| Fog colour | day `(0.60,0.67,0.76)` → dusk `(0.70,0.47,0.36)` → night `(0.055,0.075,0.125)` | Cool daytime haze, amber sunset, near-black blue night |
+| Fog colour | day `(0.68,0.75,0.84)` → dusk `(0.70,0.47,0.36)` → night `(0.055,0.075,0.125)` | Cool daytime haze, amber sunset, near-black blue night |
 | Zenith / horizon | per palette | Sky gradient; the horizon colour is blended *into* the fog colour near the horizon so fogged towers never end against a mismatched sky |
 | Sun disk | radius `_SunSize` 0.045 of the sky, `_SunGlow` 0.9 | Drawn in the sky at the light's direction, faded by the day cycle's own sun intensity |
 | Stars | `_Stars` 0.6, `_StarDensity` 140, gated by the night factor | Sparse; alias-prone at low resolution, set `_Stars` to 0 to remove |

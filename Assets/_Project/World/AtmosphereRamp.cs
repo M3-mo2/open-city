@@ -40,7 +40,7 @@ namespace OpenCity.World
     {
         [Header("Haze Colour")]
         [Tooltip("Daytime haze: a cool, slightly desaturated blue-grey, the colour distant towers wash out to.")]
-        public Color dayFog = new Color(0.60f, 0.67f, 0.76f);
+        public Color dayFog = new Color(0.68f, 0.75f, 0.84f);
 
         [Tooltip("Dusk haze: warm amber, the reason a sunset skyline reads as a skyline.")]
         public Color duskFog = new Color(0.70f, 0.47f, 0.36f);
@@ -49,8 +49,9 @@ namespace OpenCity.World
         public Color nightFog = new Color(0.055f, 0.075f, 0.125f);
 
         [Header("Haze Thickness (1/m at ground level)")]
-        [Tooltip("Extinction per metre at the base height. 0.0022 keeps a 180 m street legible; 0.006+ is fog soup.")]
-        [Min(0f)] public float dayDensity = 0.0022f;
+        [Tooltip("Extinction per metre at the base height. 0.0013 keeps a 256 m leg (two blocks) at ~72% " +
+                 "transmission under the shader's linear-in-distance fog; 0.006+ is fog soup.")]
+        [Min(0f)] public float dayDensity = 0.0013f;
 
         [Tooltip("Dusk is hazier: the sun is low, the air is thick with warm scattering.")]
         [Min(0f)] public float duskDensity = 0.0046f;
@@ -65,8 +66,8 @@ namespace OpenCity.World
         public float baseHeight;
 
         [Header("Sky")]
-        public Color dayZenith = new Color(0.16f, 0.30f, 0.62f);
-        public Color dayHorizon = new Color(0.66f, 0.74f, 0.85f);
+        public Color dayZenith = new Color(0.22f, 0.40f, 0.74f);
+        public Color dayHorizon = new Color(0.74f, 0.82f, 0.92f);
         public Color duskZenith = new Color(0.20f, 0.22f, 0.42f);
         public Color duskHorizon = new Color(0.86f, 0.52f, 0.34f);
         public Color nightZenith = new Color(0.012f, 0.020f, 0.055f);
