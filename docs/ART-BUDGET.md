@@ -88,6 +88,30 @@ Façades are cheap **only if the atlases are shared**: the palette materials are
 reference the same five atlases. A per-chunk atlas copy would multiply 3.4 MB by 12 and is the failure mode this
 budget exists to prevent.
 
+### What the committed art actually costs
+
+`Assets/Resources/OpenCity/Textures` is loaded once, by `ArtCatalog`, at boot — there is no per-chunk texture cost and
+no streaming (WebGL has none). At the import settings in `tools/art-manifest.json` (1024 max, DXT, mips on):
+
+| Set | Colour (DXT1) | Normal (DXT5) | Roughness (DXT1) | VRAM |
+|---|---|---|---|---|
+| asphalt | 0.7 MB | 1.4 MB | 0.7 MB | 2.8 MB |
+| concrete | 0.7 MB | 1.4 MB | 0.7 MB | 2.8 MB |
+| brick | 0.7 MB | 1.4 MB | 0.7 MB | 2.8 MB |
+| glass | 0.7 MB | 1.4 MB | 0.7 MB | 2.8 MB |
+| two Kenney colour atlases (512² DXT1) | | | | 0.4 MB |
+| **Total resident** | | | | **≈ 11.6 MB** |
+
+11.6 MB of a 700 MB frame budget, flat, because every material in the city references these twelve textures: one
+material per band, per surface slot and builder, never per chunk. The roughness maps are committed but only the
+surface's constant smoothness is applied today (URP Lit reads smoothness from a packed mask channel, not from a
+grayscale map); the day a packed albedo-alpha ships they are already here.
+
+Download cost: the 41 committed files are 15.0 MB raw. JPEGs and FBX do not compress much further under brotli, so the
+initial download grows by roughly the same 15 MB — inside the 40 MB initial-download budget, and it is the whole art
+set for the whole city.
+
+
 ## LOD distances (already in `WorldConfig`)
 
 | Level | From | To | Triangle target per building |

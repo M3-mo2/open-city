@@ -45,6 +45,11 @@ namespace OpenCity.Bootstrap
 
         static readonly Vector3 PlayerSpawnOffset = new Vector3(0f, 1.2f, -6f);
         static readonly Vector3 CarSpawnOffset = new Vector3(0f, 0.9f, 9f);
+        static readonly Color CharacterTint = new Color(0.62f, 0.55f, 0.48f);
+        static readonly Color CarTint = new Color(0.72f, 0.16f, 0.14f);
+
+        /// <summary>Bottom of the car's placeholder box; the downloaded body is put on the same line, so the collider matches.</summary>
+        const float CarVisualBaseY = 0.175f;
 
         WorldClock m_Clock;
         CityBuilder m_City;
@@ -128,8 +133,12 @@ namespace OpenCity.Bootstrap
             Camera walkCamera = CreateWalkCamera();
             Camera chaseCamera = CreateChaseCamera();
 
-            Transform playerRoot = CreatePlayer(spawn, walkCamera, out CharacterMotor motor, out CharacterController controller, out Transform characterRoot);
-            Transform carRoot = CreateCar(spawn + CarSpawnOffset, out VehicleController vehicle);
+            // One catalog for the whole boot: every Resources.Load happens here, once, and never again in a frame.
+            ArtCatalog art = ArtCatalog.Current;
+            m_FacadePalette = ModularFacadePalette.FromCatalog(m_FacadePalette, art);
+
+            Transform playerRoot = CreatePlayer(spawn, walkCamera, art, out CharacterMotor motor, out CharacterController controller, out Transform characterRoot);
+            Transform carRoot = CreateCar(spawn + CarSpawnOffset, art, out VehicleController vehicle);
 
             SerializedBinder.TrySet(motor, "_config", m_LocomotionConfig);
             SerializedBinder.TrySet(motor, "_cameraTransform", walkCamera.transform);
@@ -141,7 +150,7 @@ namespace OpenCity.Bootstrap
                 SerializedBinder.TrySet(chaseRig, "target", carRoot);
             }
 
-            m_City = CreateCity(playerRoot);
+            m_City = CreateCity(playerRoot, art);
             if (m_City == null)
             {
                 reason = "city builder could not be created (missing WorldConfig or CityLayoutConfig).";
@@ -229,7 +238,7 @@ namespace OpenCity.Bootstrap
             if (renderer != null) renderer.sharedMaterial = material;
         }
 
-        Transform CreatePlayer(Vector3 spawn, Camera walkCamera, out CharacterMotor motor, out CharacterController controller, out Transform characterRoot)
+        Transform CreatePlayer(Vector3 spawn, Camera walkCamera, ArtCatalog art, out CharacterMotor motor, out CharacterController controller, out Transform characterRoot)
         {
             var root = new GameObject("Player");
             root.SetActive(false);
@@ -248,20 +257,34 @@ namespace OpenCity.Bootstrap
 
             motor = character.AddComponent<CharacterMotor>();
 
-            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            visual.name = "CharacterVisual";
-            visual.transform.SetParent(character.transform, false);
-            visual.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
-            visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-            Object.Destroy(visual.GetComponent<Collider>());
-            ApplyPlaceholderMaterial(visual, 0);
+            // Real character when the pack is committed; the capsule is the fallback, so a checkout with no art still walks.
+            GameObject model = art != null ? art.CreateCharacter(character.transform, CharacterTint) : null;
+            if (model != null)
+            {
+                Animator rig = model.GetComponentInChildren<Animator>();
+                if (rig != null && (art.IdleClip != null || art.RunClip != null))
+                {
+                    CharacterClipPlayer clips = rig.gameObject.AddComponent<CharacterClipPlayer>();
+                    clips.Configure(art.IdleClip, art.RunClip, motor);
+                }
+            }
+            else
+            {
+                GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                visual.name = "CharacterVisual";
+                visual.transform.SetParent(character.transform, false);
+                visual.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
+                visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+                Object.Destroy(visual.GetComponent<Collider>());
+                ApplyPlaceholderMaterial(visual, 0);
+            }
 
             character.SetActive(true);
             characterRoot = character.transform;
             return root.transform;
         }
 
-        Transform CreateCar(Vector3 position, out VehicleController vehicle)
+        Transform CreateCar(Vector3 position, ArtCatalog art, out VehicleController vehicle)
         {
             var root = new GameObject("Car");
             root.SetActive(false);
@@ -277,13 +300,21 @@ namespace OpenCity.Bootstrap
             box.center = new Vector3(0f, 0.62f, 0f);
             box.size = new Vector3(1.85f, 1.2f, 4.3f);
 
-            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            visual.name = "CarVisual";
-            visual.transform.SetParent(root.transform, false);
-            visual.transform.localScale = new Vector3(1.8f, 0.95f, 4.2f);
-            visual.transform.localPosition = new Vector3(0f, 0.65f, 0f);
-            Object.Destroy(visual.GetComponent<Collider>());
-            ApplyPlaceholderMaterial(visual, 2);
+            GameObject model = art != null ? art.CreateCar(root.transform, CarTint) : null;
+            if (model != null)
+            {
+                model.transform.localPosition = new Vector3(0f, CarVisualBaseY, 0f);
+            }
+            else
+            {
+                GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                visual.name = "CarVisual";
+                visual.transform.SetParent(root.transform, false);
+                visual.transform.localScale = new Vector3(1.8f, 0.95f, 4.2f);
+                visual.transform.localPosition = new Vector3(0f, 0.65f, 0f);
+                Object.Destroy(visual.GetComponent<Collider>());
+                ApplyPlaceholderMaterial(visual, 2);
+            }
 
             var anchors = new Transform[VehicleController.WheelCount];
             for (int i = 0; i < anchors.Length; i++)
@@ -305,13 +336,13 @@ namespace OpenCity.Bootstrap
             return root.transform;
         }
 
-        CityBuilder CreateCity(Transform focus)
+        CityBuilder CreateCity(Transform focus, ArtCatalog art)
         {
             var go = new GameObject("City");
             go.SetActive(false);
 
             var builder = go.AddComponent<CityBuilder>();
-            builder.Bind(m_WorldConfig, m_CityLayout, m_FacadePalette, focus, m_Seed);
+            builder.Bind(m_WorldConfig, m_CityLayout, m_FacadePalette, focus, m_Seed, art);
 
             // One cell must be resident before the first frame, or the player spawns over the void.
             builder.BuildChunk(new ChunkCoord(m_WorldConfig.chunksPerAxis / 2, m_WorldConfig.chunksPerAxis / 2));

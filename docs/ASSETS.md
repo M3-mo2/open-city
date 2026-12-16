@@ -3,6 +3,87 @@
 The city ships as code, not as art. Third-party models are **pinned but not committed**: `tools/assets.json` records the
 URL, licence and sha256 of every pack, and `tools/fetch-assets.mjs` restores them into `Assets/ThirdParty/` on demand.
 
+## Committed art: `tools/art-manifest.json`
+
+`feat/real-art` adds a second, stricter pipeline for the assets the game actually renders. These **are committed**,
+because CI has no asset download step and Unity must import them:
+
+```
+tools/art-manifest.json   12 packs / 41 files: source page, exact URL, licence, sha256 of the download,
+                          a sha256 + byte size + triangle count for every file that lands, and the importer settings
+tools/fetch-art.mjs       downloads -> verifies the archive hash -> extracts the pinned members -> verifies each one
+Assets/Resources/OpenCity/  the committed binaries (15.0 MB, all CC0 1.0)
+  Buildings/band0..4/     facade_band<N>_<a|b|c>.fbx   — one folder per CityLayoutConfig band
+  Vehicles/               car_sedan, car_van, car_hatchback, car_truck
+  Characters/             character_medium (skinned), character_idle, character_run (motion takes)
+  Props/                  prop_bench, prop_bin, prop_planter, prop_tree_large, prop_tree_small
+  Textures/               {asphalt,concrete,brick,glass}_{color,normal,roughness}.jpg + both colormaps
+  LICENSES/               the License.txt each pack ships, verbatim
+```
+
+`node tools/fetch-art.mjs --check` verifies every committed file against its pinned hash and downloads nothing — that is
+the reviewable statement of what is in the repository. The full fetch only exists for restoring a checkout whose
+`Assets/Resources/OpenCity` was deleted.
+
+The repository commits the raw downloads and **no `.meta` files**; `Editor/ArtImportSettings.cs` is an
+`AssetPostprocessor` that applies the manifest's importer settings to everything under `Assets/Resources/OpenCity` on
+import — normal maps become `NormalMap` with sRGB off, roughness becomes linear colour data, colormaps stay 512 sRGB,
+and every FBX imports with `materialImportMode: None`, no colliders, read/write off and (for the character pack) a
+generic rig with its clips. That runs on CI's first import of a fresh clone, which is the only place it can run.
+
+| Pack | Licence | Committed |
+|---|---|---|
+| Kenney City Kit (Commercial) 2.1 | CC0 1.0 | 15 façade models + colour atlas |
+| Kenney City Kit (Suburban) 2.0 | CC0 1.0 | 2 trees + planter + colour atlas |
+| Kenney Car Kit 3.1 | CC0 1.0 | sedan, van, hatchback, truck |
+| Kenney Animated Characters 2.1 | CC0 1.0 | character + idle/run clips |
+| Kenney Furniture Kit 2.0 | CC0 1.0 | bench, bin |
+| ambientCG Asphalt015 / Concrete048 / Bricks060 / Facade001 | CC0 1.0 | 3 maps each (colour, normal GL, roughness) |
+
+Every licence string was read on the pack page (`Download this package (N assets) for free, CC0 licensed!`) and in the
+archive's own `License.txt`; ambientCG's licence page states "All ambientCG assets are provided under the Creative
+Commons CC0 1.0 Universal License." The Kenney character/furniture files come from the public `ETdoFresh/kenney.nl`
+mirror pinned to a commit, because kenney.nl answers 403 to this build box and its download endpoint returns an error
+page; the bytes carry the pack's own CC0 License.txt.
+
+## How the art reaches the scene
+
+`World/ArtCatalog.cs` reads `Assets/Resources/OpenCity` **once** at bootstrap (`Resources.LoadAll`, one call per
+folder) and exposes façades by band, a car, a character + clips, props and the four PBR sets. Nothing in `Update` calls
+`Resources.Load`; `ArtCatalogTests.BuildingChunksIssuesNoFurtherResourceLoads` pins that with the load counter.
+
+- `ModularFacadePalette.FromCatalog(template, catalog)` copies the shipped palette and fills its bands (**the asset is
+  never written to**), so `CityBuilder` draws one model per building through the switch that already existed. A band
+  with no models keeps its procedural box.
+- `GameBootstrap` hands the catalog to `CityBuilder.Bind(..., art)`, replaces the player capsule and the car cube with
+  the downloaded models, and attaches `Character/CharacterClipPlayer` (a PlayableGraph blend of idle/run, no
+  AnimatorController asset needed) when clips are present.
+- `CityBuilder` builds URP Lit materials from the PBR sets and swaps them into the pavement, kerb, roof and storefront
+  slots — the ground keeps `OpenCity/Asphalt` (it paints the lane markings) and the box buildings keep
+  `OpenCity/Facade` (it paints their windows). With no catalog bound, every material is exactly what the config
+  supplies, which is what keeps the existing look tests green.
+
+## Band mix and triangles
+
+Measured on real models (GLB twins of the committed FBX, see the manifest's `triangles`), with the centre chunk of
+`seed 7` holding **26 / 16 / 15 / 7 / 0** buildings in bands 0-4:
+
+| Band | Models (tris) | Chunk cost |
+|---|---|---|
+| 0 | low-detail a/c (188/142) + building-d (1100) | 11,770 |
+| 1 | low-detail e/g (96/200) + building-c (1195) | 7,551 |
+| 2 | low-detail h/i/j (378/152/188) | 3,590 |
+| 3 | building a/b/h (1252/1276/1512) | 9,332 |
+| 4 | skyscraper a/e/d (1292/1156/1892) | 0 here, ~1.4 k each |
+| **Buildings** | | **32,243** |
+| Detail + props + ground | | ≈ 4,600 |
+| **Chunk total** | | **≈ 36,800 of 42,000** |
+
+The dense bands carry the low-detail variants because 57 of 64 buildings live there: a chunk of all-detailed Kenney
+buildings is ~77 k triangles, almost twice the ceiling. Bands 3-4 use the detailed models and skyscrapers, which is
+where a chunk only holds a handful of buildings.
+
+
 ```
 tools/assets.json          manifest: name, role, landing page, direct URL, licence, sha256, bytes
 tools/fetch-assets.mjs     resolves -> downloads -> verifies sha256 -> unpacks -> writes SOURCES.md
@@ -118,13 +199,17 @@ Assets/_Project/World/Facades/
 - Band index = `CityLayoutConfig.palette` index = `CityBuilding.MaterialIndex`. A band with no prefab keeps its box.
 - Props/vehicles keep their own names (`prop_bench`, `vehicle_sedan`); nothing in `CityBuilder` reads them yet.
 
-## Turning façades on
+## Turning façades on (the older, manual path)
+
+The committed catalog above is the shipping path. This section still describes the by-hand flow for a pack that is
+not in `tools/art-manifest.json`:
 
 1. `node tools/fetch-assets.mjs` (art lands in `Assets/ThirdParty/`, gitignored).
 2. Import the chosen FBXs with the settings above, make `facade_*` prefabs.
 3. Drop them into `Assets/_Project/World/Config/FacadePalette.asset` → `bands[i].facades`.
 4. `Scenes/Dev.unity` already points `GameBootstrap.m_FacadePalette` at that asset, and the bootstrap hands it to
-   `CityBuilder.Bind(world, layout, palette, focus, seed)`.
+   `CityBuilder.Bind(world, layout, palette, focus, seed)`; with a catalog present the bootstrap fills a **copy** of
+   that asset instead, so hand-placed prefabs and downloaded models never fight over the same bands.
 
 `FacadePalette.asset` ships with `useModularFacades: 1` and **five empty bands**, which is the shipped state: the
 switch is on but there is no art, so every band falls back to the box mesh and the greybox build is byte-identical to
@@ -136,3 +221,9 @@ Nothing here can be confirmed without the editor: the import settings above are 
 not present on the build box. In particular, **import scale/pivot, the generated prefab hierarchy, LOD group wiring,
 material assignment and actual texture compression** are only verified when Unity imports the pack. The SHA-256
 guarantees the *bytes* are the ones reviewed; it says nothing about what Unity makes of them.
+
+For the committed art the list is narrower, because the catalog normalises models by measured bounds and the
+postprocessor applies the settings: CI must still confirm that the FBX import scale/rotation is sane, that the
+postprocessor ran (a normal map whose importer is still `Default` shows as a blue tint on a wall), that the character's
+clips are found by name, that `AnimationClipPlayable` drives the rig, and that a prefab instantiation per building does
+not push the frame over the draw-call budget.
