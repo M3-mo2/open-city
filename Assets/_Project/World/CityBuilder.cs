@@ -148,6 +148,8 @@ namespace OpenCity.World
             m_Grid = m_WorldConfig.BuildGrid();
             m_Director = new StreamingDirector(m_WorldConfig);
             m_UnitCube = CityMeshFactory.BuildUnitCube();
+            // The asphalt shader paints its lane markings from world position, so it needs the grid this config defines.
+            CityLook.PublishRoadGrid(m_LayoutConfig);
             CreateMaterials();
             m_Initialised = true;
         }

@@ -8,6 +8,7 @@
     "OpenCity.Vehicle",
     "OpenCity.AI",
     "OpenCity.UI",
+    "OpenCity.Presentation",
     "Unity.InputSystem"
   ],
   "autoReferenced": true
