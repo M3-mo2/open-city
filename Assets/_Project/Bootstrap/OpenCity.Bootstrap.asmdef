@@ -1,14 +1,16 @@
 {
-  "name": "OpenCity.Bootstrap",
-  "rootNamespace": "OpenCity.Bootstrap",
-  "references": [
-    "OpenCity.Core",
-    "OpenCity.World",
-    "OpenCity.Character",
-    "OpenCity.Vehicle",
-    "OpenCity.AI",
-    "OpenCity.UI",
-    "Unity.InputSystem"
-  ],
-  "autoReferenced": true
+    "name": "OpenCity.Bootstrap",
+    "rootNamespace": "OpenCity.Bootstrap",
+    "references": [
+        "OpenCity.Core",
+        "OpenCity.World",
+        "OpenCity.Character",
+        "OpenCity.Vehicle",
+        "OpenCity.AI",
+        "OpenCity.UI",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "autoReferenced": true
 }
