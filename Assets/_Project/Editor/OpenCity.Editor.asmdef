@@ -1,18 +1,24 @@
 {
-  "name": "OpenCity.Editor",
-  "rootNamespace": "OpenCity.Editor",
-  "references": [
-    "OpenCity.Core",
-    "OpenCity.World",
-    "OpenCity.Vehicle",
-    "OpenCity.Character",
-    "OpenCity.AI",
-    "OpenCity.UI",
-    "UnityEngine.TestRunner",
-    "UnityEditor.TestRunner"
-  ],
-  "includePlatforms": ["Editor"],
-  "precompiledReferences": ["nunit.framework.dll"],
-  "overrideReferences": true,
-  "autoReferenced": true
+    "name": "OpenCity.Editor",
+    "rootNamespace": "OpenCity.Editor",
+    "references": [
+        "OpenCity.Core",
+        "OpenCity.World",
+        "OpenCity.Vehicle",
+        "OpenCity.Character",
+        "OpenCity.AI",
+        "OpenCity.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "OpenCity.Bootstrap",
+        "OpenCity.Presentation"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": true
 }
