@@ -22,8 +22,12 @@ namespace OpenCity.UI
 
         ITelemetrySource m_Source;
         bool m_HasSource;
+        IQualityControl m_Quality;
         GUIStyle m_Style;
         float m_Fps = 60f;
+
+        QualityTier m_Tier = QualityPreference.DefaultTier;
+        string m_TierLine;
 
         int m_LastSpeed = int.MinValue;
         int m_LastGear = int.MinValue;
@@ -46,10 +50,20 @@ namespace OpenCity.UI
             set => m_Visible = value;
         }
 
+        void Awake() => m_TierLine = TierLine(m_Tier);
+
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
             if (dt > 0.0001f) m_Fps += (1f / dt - m_Fps) * 0.12f;
+
+            // The tier line must be right even before telemetry exists, so it is resolved ahead of the early return.
+            if (m_Quality == null) Services.TryGet(out m_Quality);
+            if (m_Quality != null && m_Quality.Tier != m_Tier)
+            {
+                m_Tier = m_Quality.Tier;
+                m_TierLine = TierLine(m_Tier);
+            }
 
             if (!m_HasSource)
             {
@@ -92,6 +106,18 @@ namespace OpenCity.UI
         {
 #if ENABLE_LEGACY_INPUT_MANAGER
             if (Input.GetKeyDown(KeyCode.F1)) m_Visible = !m_Visible;
+
+            // F2 cycles the quality tier and applies it live, so a weak device can be tested without editing the URL.
+            // Handled above the visibility check: hiding the readout must not disable the hotkey.
+            if (Input.GetKeyDown(KeyCode.F2))
+            {
+                if (m_Quality == null) Services.TryGet(out m_Quality);
+                if (m_Quality != null)
+                {
+                    m_Tier = m_Quality.Cycle();
+                    m_TierLine = TierLine(m_Tier);
+                }
+            }
 #endif
             if (!m_Visible) return;
 
@@ -108,7 +134,8 @@ namespace OpenCity.UI
 
             const float width = 330f;
             const float lineHeight = 21f;
-            var panel = new Rect(12f, 12f, width, lineHeight * HudModel.LineCount + 16f);
+            const int lines = HudModel.LineCount + 1; // the readout plus the quality line
+            var panel = new Rect(12f, 12f, width, lineHeight * lines + 16f);
 
             Color previous = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.05f, 0.06f, 0.08f, 0.82f);
@@ -120,6 +147,12 @@ namespace OpenCity.UI
                 GUI.Label(new Rect(panel.x, panel.y + 8f + i * lineHeight, panel.width, lineHeight),
                     m_Drawn[i] ?? string.Empty, m_Style);
             }
+
+            GUI.Label(new Rect(panel.x, panel.y + 8f + HudModel.LineCount * lineHeight, panel.width, lineHeight),
+                m_TierLine, m_Style);
         }
+
+        /// <summary>The one string that names the live tier and the key that changes it; rebuilt only when the tier does.</summary>
+        static string TierLine(QualityTier tier) => "quality " + QualityPreference.Label(tier) + "  [F2] cycle";
     }
 }
