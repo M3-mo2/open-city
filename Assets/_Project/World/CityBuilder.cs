@@ -590,9 +590,27 @@ namespace OpenCity.World
                 }
 
                 Transform t = instance.transform;
-                t.localPosition = new Vector3(building.CenterX, 0f, building.CenterZ);
                 t.localRotation = Quaternion.identity;
-                t.localScale = m_FacadePalette.ScaleFor(building);
+                t.localScale = Vector3.one;
+
+                // Fit by MEASURED bounds, not by a module count: ScaleFor multiplied the footprint in metres by the
+                // model's own size, so a Kenney façade authored at ~4 m became 4x the building and swallowed the
+                // camera (the shipped build rendered an empty frame with one wall at the edge).
+                Vector3 target = new Vector3(
+                    Mathf.Max(0.01f, building.Footprint.Width),
+                    Mathf.Max(0.01f, building.Height),
+                    Mathf.Max(0.01f, building.Footprint.Depth));
+                Bounds measured = ArtCatalog.MeasureBounds(instance);
+                if (measured.size.x > 1e-4f && measured.size.y > 1e-4f && measured.size.z > 1e-4f)
+                {
+                    Vector3 fit = new Vector3(target.x / measured.size.x, target.y / measured.size.y, target.z / measured.size.z);
+                    t.localScale = fit;
+                    t.localPosition = new Vector3(building.CenterX, -measured.min.y * fit.y, building.CenterZ);
+                }
+                else
+                {
+                    t.localPosition = new Vector3(building.CenterX, 0f, building.CenterZ);
+                }
                 instance.name = "Facade_" + band + "_" + salt;
                 spawned++;
                 facades++;
