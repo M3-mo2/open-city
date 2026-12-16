@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68c7cfb729e948da9c99dc4d9246cd6b, type: 3}
+  m_Name: CityLayoutConfig
+  m_EditorClassIdentifier: OpenCity.World::OpenCity.World.CityLayoutConfig
+  cellSize: 256
+  blocksPerAxis: 2
+  roadWidth: 14
+  sidewalkWidth: 4
+  minLotSize: 16
+  maxLotSize: 34
+  minBuildingSize: 7
+  setback: 1.5
+  setbackJitter: 1
+  openLotChance: 0.15
+  minBuildingHeight: 7
+  maxBuildingHeight: 64
+  heightBias: 1.7
+  propBudget: 96
+  propSpacing: 30
+  laneSpeedLimit: 13.9
+  arterialSpeedLimit: 19.4
+  paletteColors:
+  - {r: 0.62, g: 0.6, b: 0.55, a: 1}
+  - {r: 0.72, g: 0.68, b: 0.6, a: 1}
+  - {r: 0.55, g: 0.58, b: 0.62, a: 1}
+  - {r: 0.78, g: 0.74, b: 0.66, a: 1}
+  - {r: 0.5, g: 0.52, b: 0.56, a: 1}
+  palette:
+  - {fileID: 2100000, guid: 9bbe0c0980aa143a3422fe461abbc269, type: 2}
+  - {fileID: 2100000, guid: e4f35273cda75ea3271a055cae5a7758, type: 2}
+  - {fileID: 2100000, guid: 43c30e97516fc8c8235809e102653d89, type: 2}
+  - {fileID: 2100000, guid: 9b24da88eb9b8474c86161f6af8e2441, type: 2}
+  - {fileID: 2100000, guid: 75e6ed11e93d44e390911535b40e3aa2, type: 2}
+  groundMaterial: {fileID: 2100000, guid: 50bba8fe2cb72d62cce4ca5a9ab3390e, type: 2}
+  pavementMaterial: {fileID: 2100000, guid: 3edef275ccc3720968652a006cdc0dd3, type: 2}
+  propMaterials:
+  - {fileID: 2100000, guid: 9080d0612b6ddb064c374cb6b4c934c1, type: 2}
+  - {fileID: 2100000, guid: ea703664ddd5cdc5b4db99bfaa172a33, type: 2}
+  - {fileID: 2100000, guid: 2cf2ebc381f965e01b45acc2c0ce6543, type: 2}
+  lod0Triangles: 42000
+  lod1Triangles: 9500
+  lod2Triangles: 2100

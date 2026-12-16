@@ -167,6 +167,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Sun: {fileID: 200002}
+  m_WorldConfig: {fileID: 0}
+  m_CityLayout: {fileID: 11400000, guid: a162a453e41b06eb5e269c97ff2650d3, type: 2}
+  m_VehicleConfig: {fileID: 0}
+  m_LocomotionConfig: {fileID: 0}
+  m_AIConfig: {fileID: 0}
   m_Seed: 1337
   m_SpawnTraffic: 1
   m_CarCount: 8
