@@ -10,6 +10,12 @@ concurrency:
   group: unity-webgl-${{ github.ref }}
   cancel-in-progress: true
 
+# checks: write - game-ci publishes test results as a check run; without it the job fails with
+# "Resource not accessible by integration" even when every test passes.
+permissions:
+  contents: write
+  checks: write
+
 jobs:
   license:
     runs-on: ubuntu-latest
@@ -86,20 +92,22 @@ jobs:
     needs: build-webgl
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: webgl
           path: public
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      # Publishing to the gh-pages branch needs only contents: write, so a repo without
+      # Pages switched on still ends up with a deployable branch instead of a failed job.
+      - name: Publish to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd public
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf 'Unity WebGL build %s\n' "$GITHUB_SHA" > BUILD.txt
+          git add -A
+          git commit -q -m "deploy: WebGL build $GITHUB_SHA"
+          git push -f -q "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages
