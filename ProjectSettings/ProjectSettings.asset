@@ -4,11 +4,26 @@
 PlayerSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 28
+  productGUID: 6d1f3c9a4b2e4f0d9c7a8b5e3f2d1c40
   companyName: Open City
   productName: Open City
+  defaultScreenWidth: 1280
+  defaultScreenHeight: 720
+  defaultScreenWidthWeb: 1280
+  defaultScreenHeightWeb: 720
   m_ActiveColorSpace: 1
+  runInBackground: 1
+  bundleVersion: 0.1.0
+  applicationIdentifier:
+    WebGL: com.m3mo2.opencity
+  # 2 = Both. The player is driven through InputActionReference (Input System package); a
+  # PlayerSettings asset without this key falls back to the legacy manager, which silently
+  # disables every action the Character and Vehicle modules bind.
+  activeInputHandler: 2
   webGLMemorySize: 1024
   webGLCompressionFormat: 0
   webGLInitialMemorySize: 1024
   webGLMaximumMemorySize: 2048
   webGLDataCaching: 1
+  webGLDebugSymbols: 0
+  webGLTemplate: APPLICATION:Default
