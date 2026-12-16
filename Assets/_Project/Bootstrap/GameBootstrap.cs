@@ -19,6 +19,7 @@ namespace OpenCity.Bootstrap
         [Header("Configs (empty = runtime defaults)")]
         [SerializeField] WorldConfig m_WorldConfig;
         [SerializeField] CityLayoutConfig m_CityLayout;
+        [SerializeField] ModularFacadePalette m_FacadePalette;
         [SerializeField] VehicleConfig m_VehicleConfig;
         [SerializeField] LocomotionConfig m_LocomotionConfig;
         [SerializeField] AIConfig m_AIConfig;
@@ -310,7 +311,7 @@ namespace OpenCity.Bootstrap
             go.SetActive(false);
 
             var builder = go.AddComponent<CityBuilder>();
-            builder.Bind(m_WorldConfig, m_CityLayout, focus, m_Seed);
+            builder.Bind(m_WorldConfig, m_CityLayout, m_FacadePalette, focus, m_Seed);
 
             // One cell must be resident before the first frame, or the player spawns over the void.
             builder.BuildChunk(new ChunkCoord(m_WorldConfig.chunksPerAxis / 2, m_WorldConfig.chunksPerAxis / 2));
