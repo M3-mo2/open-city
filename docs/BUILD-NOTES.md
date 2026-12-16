@@ -39,7 +39,7 @@ with nothing drawn on top.
 
 | # | Fix | File |
 |---|-----|------|
-| 1 | GraphicsSettings exists, with `m_CustomRenderPipeline` → the URP asset and URP Lit / Unlit / Simple Lit + the skybox shader in `m_AlwaysIncludedShaders` (all URP variants survive stripping) | `ProjectSettings/GraphicsSettings.asset` |
+| 1 | GraphicsSettings exists, with `m_CustomRenderPipeline` → the URP asset and only Unity's built-in skybox shader in `m_AlwaysIncludedShaders`; URP ships as material assets instead (see below) | `ProjectSettings/GraphicsSettings.asset`, `Assets/_Project/World/Config/Palette/` |
 | 2 | A forward-rendering URP pipeline asset and renderer, no extra renderer features | `Assets/_Project/Settings/OpenCityURP.asset`, `Assets/_Project/Settings/OpenCityURP_Renderer.asset` |
 | 3 | One quality level ("WebGL") that points at the URP asset, so a CI build uses it with no manual step | `ProjectSettings/QualitySettings.asset` |
 | 4 | Physics, Animation and legacy Input engine modules preserved whole | `Assets/link.xml` |
@@ -64,6 +64,33 @@ with nothing drawn on top.
 - **`UniversalRenderPipelineGlobalSettings.asset` is intentionally not committed.** URP creates it on
   import (`UniversalRenderPipelineGlobalSettings.Ensure`, also called by the build validator), and the
   renderer carries its own shader references, so rendering does not depend on it.
+
+## Why URP is no longer always-included: 294,912 variants
+
+Listing URP Lit / Unlit / Simple Lit in `m_AlwaysIncludedShaders` makes every variant of those shaders
+survive stripping. The CI log of run 49757988704 measured the cost:
+
+```
+[1083s] 11920 / 294912 variants ready
+[2529s] 27321 / 294912 variants ready      <- ~10 variants/second
+```
+
+That is roughly 8 hours of shader compilation for a player that needs a few hundred variants. The three
+entries are gone; only Unity's built-in skybox shader (`Skybox/Procedural`, `fileID: 151`, engine
+constant GUID) stays always-included.
+
+The city's materials are now real assets in `Assets/_Project/World/Config/Palette/` (`CityPaletteBand0..4`,
+`CityGround`, `CityPavement`, `CityProp`, `CityPropFoliage`, `CityPropBench`, all URP 17.0.3 Lit except
+the three Unlit props). A material asset that is referenced by the build drags in exactly the variants it
+uses, and `Shader.Find` still resolves because the shader is referenced by a serialized asset.
+`CityBuilder` adopts `CityLayoutConfig.palette` / `groundMaterial` / `pavementMaterial` / `propMaterials`
+when they are all assigned and only falls back to `Shader.Find` when they are not — that fallback is what
+still reports the single "No lit shader in this player" error.
+
+**Still to wire:** no `CityLayoutConfig.asset` exists in the repo yet, so the palette assets are not
+referenced by any scene and a player built today falls back (and logs the error). Create the asset, assign
+the eight material fields, and put it on `GameBootstrap.m_CityLayout` in `Dev.unity`; the materials then
+enter the build and the fallback never runs.
 
 ## If it is still a blank screen
 
