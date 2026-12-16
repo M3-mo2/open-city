@@ -62,6 +62,7 @@ namespace OpenCity.World
         readonly Dictionary<string, GameObject> m_PropLookup = new Dictionary<string, GameObject>(8, StringComparer.Ordinal);
 
         GameObject m_Car;
+        GameObject[] m_CarPrefabs;
         GameObject m_Character;
         Texture2D m_Colormap;
         AnimationClip m_Idle;
@@ -107,8 +108,20 @@ namespace OpenCity.World
             }
         }
 
-        /// <summary>Car model wrapped to the vehicle's collider box; null when no vehicle art is committed.</summary>
+        /// <summary>Car model wrapped to the vehicle's collider box; the sedan when the kit has one.</summary>
         public GameObject CarPrefab => m_Car;
+
+        /// <summary>Every committed car model (sedan/van/hatchback/truck), name-sorted; empty without vehicle art.</summary>
+        public GameObject[] CarPrefabs => m_CarPrefabs ?? EmptyModels;
+
+        /// <summary>Car model for a traffic slot, cycling through the committed variants; null when none are committed.</summary>
+        public GameObject CarPrefabFor(int variant)
+        {
+            GameObject[] cars = CarPrefabs;
+            if (cars.Length == 0) return null;
+            int index = ((variant % cars.Length) + cars.Length) % cars.Length;
+            return cars[index];
+        }
 
         /// <summary>Character model wrapped to 1.8 m with the pivot at the feet; null when no character art is committed.</summary>
         public GameObject CharacterPrefab => m_Character;
@@ -167,8 +180,31 @@ namespace OpenCity.World
         /// <summary>Roughness map (greyscale) of a surface set; null when that set is not committed.</summary>
         public Texture2D Roughness(SurfaceKind kind) => At(m_Roughness, kind);
 
-        /// <summary>Kenney colour atlas the façade models' UVs are authored into; null when the city kit is absent.</summary>
+        /// <summary>
+        /// Kenney colour atlas the façade models' UVs are authored into; null when the city kit is absent.
+        /// </summary>
         public Texture2D FacadeColormap => m_Colormap;
+
+        /// <summary>
+        /// The tint the atlas is multiplied by. Near-white on purpose: the atlas already carries the building colours,
+        /// and the band palette colours are dark (0.30-0.62), so using one as a straight multiply turned every
+        /// textured façade into the flat dark box this pipeline was meant to replace.
+        /// </summary>
+        public static readonly Color FacadeAtlasTint = new Color(0.96f, 0.95f, 0.92f);
+
+        /// <summary>Band tint mixed 70% towards white, so a band keeps a hue without crushing the atlas.</summary>
+        public static Color FacadeTint(Color bandColour)
+        {
+            return Color.Lerp(FacadeAtlasTint, bandColour, 0.3f);
+        }
+
+        /// <summary>
+        /// How many façade instances were logged as having a renderer with no material after the atlas pass; the tests
+        /// pin it, and it is reported once per process so a 64-building chunk does not flood the console.
+        /// </summary>
+        public static int MissingFacadeMaterialReports { get; private set; }
+
+        static bool s_MissingFacadeLogged;
 
         /// <summary>True when this surface has an albedo (the minimum a material needs).</summary>
         public bool HasSurface(SurfaceKind kind) => Albedo(kind) != null;
@@ -221,9 +257,13 @@ namespace OpenCity.World
 
             var material = new Material(shader) { name = "ArtBand" + band, enableInstancing = true };
             SetColour(material, tint);
-            if (m_Colormap != null && material.HasProperty("_BaseMap"))
+            if (m_Colormap != null)
             {
-                material.SetTexture("_BaseMap", m_Colormap);
+                // URP Lit and Standard name their albedo differently; bind both so the material is textured whichever
+                // of the three shaders the player shipped.
+                if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", m_Colormap);
+                if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", m_Colormap);
+                material.mainTexture = m_Colormap;
             }
 
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.15f);
@@ -231,10 +271,94 @@ namespace OpenCity.World
             return material;
         }
 
+        /// <summary>
+        /// Gives every renderer under an instantiated façade a material that actually samples the atlas. The FBX import
+        /// runs with <c>materialImportMode = None</c> (see <c>Editor/ArtImportSettings.cs</c>), so a fresh instance
+        /// arrives with null renderer materials — the "dark featureless box" defect. Any null, empty or textureless
+        /// slot is replaced with <paramref name="atlasMaterial"/>; slots that already bind a texture are left alone.
+        /// Returns the number of renderers still without a material afterwards and reports that once per process.
+        /// </summary>
+        public int BindFacadeMaterials(GameObject instance, Material atlasMaterial)
+        {
+            if (instance == null) return 0;
+
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            int missing = 0;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null) continue;
+
+                Material[] slots = renderer.sharedMaterials;
+                if (slots == null || slots.Length == 0)
+                {
+                    if (atlasMaterial != null) renderer.sharedMaterial = atlasMaterial;
+                }
+                else
+                {
+                    Material[] repaired = null;
+                    for (int s = 0; s < slots.Length; s++)
+                    {
+                        if (slots[s] != null && HasTexture(slots[s])) continue;
+
+                        if (atlasMaterial == null) continue;
+                        if (repaired == null)
+                        {
+                            repaired = new Material[slots.Length];
+                            Array.Copy(slots, repaired, slots.Length);
+                        }
+
+                        repaired[s] = atlasMaterial;
+                    }
+
+                    if (repaired != null) renderer.sharedMaterials = repaired;
+                }
+
+                if (renderer.sharedMaterial == null) missing++;
+            }
+
+            if (missing > 0) ReportMissingFacadeMaterial(missing);
+            return missing;
+        }
+
+        /// <summary>True when a material binds any albedo texture; a tint-only material counts as bound.</summary>
+        public static bool HasTexture(Material material)
+        {
+            if (material == null) return false;
+            if (material.HasProperty("_BaseMap")) return material.GetTexture("_BaseMap") != null;
+            if (material.HasProperty("_MainTex")) return material.GetTexture("_MainTex") != null;
+            return true;
+        }
+
+        /// <summary>Emits the missing-material warning at most once per process; the counter is the test seam.</summary>
+        public static void ReportMissingFacadeMaterial(int renderers)
+        {
+            if (s_MissingFacadeLogged) return;
+
+            s_MissingFacadeLogged = true;
+            MissingFacadeMaterialReports = 1;
+            Debug.LogWarning("[OpenCity] Façade instance has " + renderers + " renderer(s) with no material and no atlas " +
+                             "to bind; it will draw with the engine default. Commit Assets/Resources/OpenCity/Textures/" +
+                             "citykit_colormap_commercial.png and check ArtImportSettings.modelMaterialImportMode.");
+        }
+
+        /// <summary>Clears the once-per-process diagnostics; the tests call it so a counter starts at zero.</summary>
+        public static void ResetDiagnostics()
+        {
+            MissingFacadeMaterialReports = 0;
+            s_MissingFacadeLogged = false;
+        }
+
         /// <summary>A car body under <paramref name="parent"/>, painted <paramref name="paint"/>; null when there is no car art.</summary>
         public GameObject CreateCar(Transform parent, Color paint)
         {
             return Spawn(m_Car, parent, "CarArt", paint, true);
+        }
+
+        /// <summary>A car body of the variant at <paramref name="variant"/>; cycles sedan/van/hatchback/truck.</summary>
+        public GameObject CreateCar(Transform parent, Color paint, int variant)
+        {
+            return Spawn(CarPrefabFor(variant), parent, "CarArt", paint, true);
         }
 
         /// <summary>A character under <paramref name="parent"/>; null when there is no character art.</summary>
@@ -251,7 +375,9 @@ namespace OpenCity.World
         {
             if (instance == null || material == null) return;
 
-            MeshRenderer[] renderers = instance.GetComponentsInChildren<MeshRenderer>(true);
+            // Renderer, not MeshRenderer: the character pack is skinned (SkinnedMeshRenderer) and the cars and
+            // façades are static meshes; both must get the material or the actor draws with the engine default.
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < renderers.Length; i++)
             {
                 Material[] slots = renderers[i].sharedMaterials;
@@ -277,7 +403,8 @@ namespace OpenCity.World
                 m_Facades[band] = LoadModels(root + BuildingsFolder + band, new Vector3(1f, 1f, 1f), false);
             }
 
-            m_Car = FirstModel(LoadModels(root + VehiclesFolder, new Vector3(1.85f, 1.2f, 4.3f), false), "car_sedan");
+            m_CarPrefabs = LoadModels(root + VehiclesFolder, new Vector3(1.85f, 1.2f, 4.3f), false);
+            m_Car = FirstModel(m_CarPrefabs, "car_sedan");
             m_Character = Wrap(FirstRaw(root + CharactersFolder, "character_medium"), "character_medium",
                 new Vector3(1f, 1.8f, 1f), true);
 
@@ -302,6 +429,13 @@ namespace OpenCity.World
                 if (string.IsNullOrEmpty(name)) continue;
 
                 if (name == "citykit_colormap_commercial") { m_Colormap = texture; continue; }
+
+                // Fallback: the kit's atlas is the only colour map in this folder, so a renamed file still binds.
+                if (m_Colormap == null && name.IndexOf("colormap", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    m_Colormap = texture;
+                    continue;
+                }
 
                 for (int kind = 0; kind < SurfaceKeys.Length; kind++)
                 {
@@ -383,15 +517,41 @@ namespace OpenCity.World
         }
 
         /// <summary>
+        /// Import orientation correction. The Kenney kits are Y-up with the front on +Z, which is Unity's convention, so
+        /// no rotation is needed and the correction axis is identity. A Z-up kit would set this to
+        /// <c>Quaternion.Euler(-90, 0, 0)</c> and every façade would stand up without touching the builder.
+        /// </summary>
+        public static Quaternion ModelCorrection = Quaternion.identity;
+
+        /// <summary>
         /// Instantiates a model under an empty root and fits it to <paramref name="targetSize"/> with the pivot at the
         /// base centre. `uniform` keeps the aspect (characters) instead of stretching to the box (cars).
+        /// Public so the scale/orientation contract is a test assertion (footprint within 5%, feet on the pivot).
         /// </summary>
+        public static GameObject WrapModel(GameObject model, string name, Vector3 targetSize, bool uniform)
+        {
+            return Wrap(model, name, targetSize, uniform);
+        }
+
+        /// <summary>Renderer bounds of an instance, in world units; the same measure <see cref="WrapModel"/> fits from.</summary>
+        public static Bounds MeasureBounds(GameObject instance) => Measure(instance);
+
         static GameObject Wrap(GameObject model, string name, Vector3 targetSize, bool uniform)
         {
             if (model == null) return null;
 
             var root = new GameObject(name);
-            GameObject copy = UnityEngine.Object.Instantiate(model, root.transform, false);
+
+            // Two wrappers: the fit scale on the outer one (root axes, so a rotated kit is stretched along the axes its
+            // bounds were measured in) and the import correction on the inner one. Scale and rotation must not share a
+            // transform: T*R*S would apply sy to the model's local Y, which a Z-up rotation has pointed at world Z.
+            var fit = new GameObject(name + "_fit");
+            fit.transform.SetParent(root.transform, false);
+            var oriented = new GameObject(name + "_oriented");
+            oriented.transform.SetParent(fit.transform, false);
+            oriented.transform.localRotation = ModelCorrection;
+
+            GameObject copy = UnityEngine.Object.Instantiate(model, oriented.transform, false);
             if (copy == null) return root;
 
             copy.name = name;
@@ -410,7 +570,7 @@ namespace OpenCity.World
                 sz = sy;
             }
 
-            Transform t = copy.transform;
+            Transform t = fit.transform;
             t.localScale = new Vector3(sx, sy, sz);
             t.localPosition = new Vector3(-bounds.center.x * sx, -bounds.min.y * sy, -bounds.center.z * sz);
             return root;
