@@ -6,6 +6,7 @@ using OpenCity.UI;
 using OpenCity.Vehicle;
 using OpenCity.World;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace OpenCity.Bootstrap
 {
@@ -56,9 +57,13 @@ namespace OpenCity.Bootstrap
         PlayerRig m_Rig;
         TrafficDirector m_Traffic;
         BootstrapTelemetry m_Telemetry;
+        QualityApplier m_Quality;
 
         /// <summary>City builder the bootstrap created; null when boot failed.</summary>
         public CityBuilder City => m_City;
+
+        /// <summary>Live quality controller (URL query, prefs, F2); null when boot failed.</summary>
+        public QualityApplier Quality => m_Quality;
 
         /// <summary>True once the whole scene was wired and the player is live.</summary>
         public bool Booted { get; private set; }
@@ -125,7 +130,14 @@ namespace OpenCity.Bootstrap
             atmosphere.Bind(dayCycle, m_SkyMaterial != null ? m_SkyMaterial : RenderSettings.skybox, m_Sun);
 
             // One global volume for the whole scene; created with a code-built profile when the scene ships none.
-            CameraLook.EnsureVolume();
+            Volume volume = CameraLook.EnsureVolume();
+
+            // The quality tier owns every rendering and streaming budget from here on. It is applied before the first
+            // chunk is built, so the residency ring, the shadow map and the texture mips the player gets are the tier's
+            // and not the authored asset's - which is the whole point on a software renderer.
+            m_Quality = new QualityApplier(UrpQualityTarget.Create(m_WorldConfig, volume), new PlayerPrefsQualityStore());
+            m_Quality.ApplyFromUrl(Application.absoluteURL);
+            Services.Register<IQualityControl>(m_Quality);
 
             ChunkCoord centreCell = new ChunkCoord(m_WorldConfig.chunksPerAxis / 2, m_WorldConfig.chunksPerAxis / 2);
             Vector3 spawn = new Vector3((centreCell.X + 0.5f) * m_WorldConfig.chunkSize, 0f, (centreCell.Z + 0.5f) * m_WorldConfig.chunkSize);

@@ -70,6 +70,7 @@ namespace OpenCity.World
         Mesh m_UnitCube;
         ChunkCoord m_FocusChunk;
         bool m_HasFocus;
+        int m_DesiredRadius = -1;
         bool m_Initialised;
         bool m_MaterialsReady;
         bool m_ConfiguredMaterials;
@@ -370,11 +371,16 @@ namespace OpenCity.World
             if (!m_Initialised || m_Focus == null) return;
 
             ChunkCoord focus = m_Grid.WorldToChunk(m_Focus.position);
-            if (!m_HasFocus || focus != m_FocusChunk)
+
+            // The radius is re-read every frame: the quality tier rewrites WorldConfig at runtime (F2), and a new ring
+            // must apply without a respawn. One int compare per frame is cheaper than a callback that can be missed.
+            int radius = m_WorldConfig.residencyRadius;
+            if (!m_HasFocus || focus != m_FocusChunk || radius != m_DesiredRadius)
             {
                 m_FocusChunk = focus;
                 m_HasFocus = true;
-                m_Grid.SquareNeighbourhood(focus, m_WorldConfig.residencyRadius, m_Desired);
+                m_DesiredRadius = radius;
+                m_Grid.SquareNeighbourhood(focus, radius, m_Desired);
             }
 
             StreamingBudget budget = StreamingBudget.FromConfig(m_WorldConfig);
