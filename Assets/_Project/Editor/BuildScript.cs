@@ -15,44 +15,6 @@ namespace OpenCity.Editor
         const string ScenePath = "Assets/_Project/Scenes/Dev.unity";
         const string OutputDir = "build/WebGL/WebGL";
 
-        /// <summary>
-        /// Runs when the project loads, before any player is compiled. Doing this inside BuildWebGL made the
-        /// player and the editor disagree on ENABLE_INPUT_SYSTEM, which fails with "script class layout is
-        /// incompatible between the editor and the player" because PlayerRig has conditionally serialized fields.
-        /// </summary>
-        [InitializeOnLoadMethod]
-        static void EnsureInputSystemOnLoad()
-        {
-            if (!UnityEditorInternal.InternalEditorUtility.inBatchMode) return;
-            EnableInputSystem();
-        }
-
-        /// <summary>Sets Active Input Handling to "Both" through Unity's serialized object: a hand-written
-        /// ProjectSettings.asset is rejected (activeInputHandler: -1) and a missing key leaves the Input System
-        /// backend off, which silently kills the car's throttle in the browser.</summary>
-        static void EnableInputSystem()
-        {
-            var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
-            if (assets == null || assets.Length == 0)
-            {
-                Debug.LogWarning("Could not open ProjectSettings.asset to enable the Input System backend.");
-                return;
-            }
-
-            var settings = new SerializedObject(assets[0]);
-            SerializedProperty handler = settings.FindProperty("activeInputHandler");
-            if (handler == null)
-            {
-                Debug.LogWarning("activeInputHandler not found in ProjectSettings.asset.");
-                return;
-            }
-
-            handler.intValue = 2; // 0 = legacy, 1 = new Input System, 2 = both
-            settings.ApplyModifiedPropertiesWithoutUndo();
-            AssetDatabase.SaveAssets();
-            Debug.Log($"Active Input Handling set to {handler.intValue} (2 = Both).");
-        }
-
         public static void BuildWebGL()
         {
 
