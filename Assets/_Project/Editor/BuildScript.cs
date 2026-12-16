@@ -23,7 +23,10 @@ namespace OpenCity.Editor
             // that header (see the PR note). The earlier "mangled build" was a Cloudflare tunnel that stripped
             // Content-Encoding, leaving the browser to parse brotli bytes as the .wasm; with no edge proxy in front of
             // Zerops that failure mode is gone, and brotli cuts the download by roughly a third versus Disabled.
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+            // Zerops' edge strips Content-Encoding from responses, so a pre-compressed .br body reaches the browser
+            // as raw brotli bytes and Unity never instantiates (measured: 200 with content-length but no
+            // content-encoding). Uncompressed ships; the edge compresses on the wire instead.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
             PlayerSettings.WebGL.memorySize = 1024;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.WebGL, ScriptingImplementation.IL2CPP);
