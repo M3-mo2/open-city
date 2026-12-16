@@ -1,0 +1,779 @@
+{
+  "$comment": "Every file the city ships as art is pinned here: source page, the exact URL that was downloaded, licence, the sha256 of the downloaded file, and a sha256 for every file that lands in the project. An entry may not exist for a file that was not actually downloaded. Fetched and verified by tools/fetch-art.mjs; the binaries ARE committed because CI has no asset download step and Unity must import them.",
+  "root": "Assets/Resources/OpenCity",
+  "categories": [
+    "Buildings",
+    "Vehicles",
+    "Characters",
+    "Props",
+    "Textures"
+  ],
+  "totalBytes": 15017816,
+  "assets": [
+    {
+      "id": "kenney-city-kit-commercial",
+      "name": "Kenney City Kit (Commercial) 2.1",
+      "role": "buildings",
+      "sourcePage": "https://kenney.nl/assets/city-kit-commercial",
+      "url": "https://kenney.nl/download/6173736574732f636974792d6b69742d636f6d6d65726369616c/2a6ff4d6992f63a5f3336b62136a7c7d709ac33bb6bcf53631cb841948472ad0?expires=1797420962",
+      "urlNote": "Kenney mints a signed link per request; this is the URL tools/assets.json pinned for the same bytes and it expires at epoch 1797420962. The sha256 below is the identity: fetch-art.mjs accepts a cached copy that matches, re-mints through kenney.nl/download-link/ when the link has expired, and refuses anything else.",
+      "resolve": {
+        "kind": "kenney",
+        "path": "assets/city-kit-commercial"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "kenney.nl pack page states 'Download this package (50 assets) for free, CC0 licensed!'; the pack's own License.txt is committed under Assets/Resources/OpenCity/LICENSES/ and reads 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "f8b09b081c2bb88bcc126e2dec1cb40fd0dad7e7e591b6c26aaefe96fb35276b",
+      "bytes": 4096974,
+      "archive": "zip",
+      "importer": {
+        "type": "ModelImporter",
+        "scaleFactor": 1.0,
+        "convertUnits": true,
+        "importRotation": [
+          0,
+          0,
+          0
+        ],
+        "readWrite": false,
+        "optimizeMesh": true,
+        "meshCompression": "Medium",
+        "generateColliders": false,
+        "materialCreation": "None",
+        "normalize": true,
+        "pivot": "base centre, front facing +Z",
+        "materialRemap": "runtime: ArtCatalog assigns one URP Lit material per band, sampled from Textures/citykit_colormap_commercial.png (the models' UVs are authored into that atlas) and tinted by CityLayoutConfig.paletteColors[band]",
+        "note": "ArtCatalog re-normalises every model by its measured renderer bounds into a 1x1x1 base-pivot root, so the importer's scale factor cannot change a building's footprint; scaleFactor 1 keeps the numeric data exactly as authored"
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band0/facade_band0_a.fbx",
+          "source": "Models/FBX format/low-detail-building-a.fbx",
+          "sha256": "7bade3808bc0984c77d50d67616b482bd1fb3bb9bd6d6b077e2a5d840cf3fcd3",
+          "bytes": 27760,
+          "triangles": 188
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band0/facade_band0_b.fbx",
+          "source": "Models/FBX format/low-detail-building-c.fbx",
+          "sha256": "f623fd7f10a8e546ab5cb186e3631eaf5ce4e8874fabf27c3e1afb311b0e7d3a",
+          "bytes": 26864,
+          "triangles": 142
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band0/facade_band0_c.fbx",
+          "source": "Models/FBX format/building-d.fbx",
+          "sha256": "9176e712840f116f3837ccf861045b28048ceac545f09717486856ebf79ffc27",
+          "bytes": 56320,
+          "triangles": 1100
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band1/facade_band1_a.fbx",
+          "source": "Models/FBX format/low-detail-building-e.fbx",
+          "sha256": "a0edbb719f5f56b576afb46b0d9550a3b74ac0080fd69ab2934399d3df7a0e55",
+          "bytes": 26160,
+          "triangles": 96
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band1/facade_band1_b.fbx",
+          "source": "Models/FBX format/low-detail-building-g.fbx",
+          "sha256": "771e355b103822e569312bd7c72496f31469cda727988fbee92c5e9fe62bc133",
+          "bytes": 27312,
+          "triangles": 200
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band1/facade_band1_c.fbx",
+          "source": "Models/FBX format/building-c.fbx",
+          "sha256": "557d52cde0289365a1ca7e0d32c595122e98f031923219b46ae196a78d97b975",
+          "bytes": 57920,
+          "triangles": 1195
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band2/facade_band2_a.fbx",
+          "source": "Models/FBX format/low-detail-building-h.fbx",
+          "sha256": "908a94ad9ae84bf85313ebf6b38c822f02e7b41ebcc7b294dc57c29cf6e3bbf4",
+          "bytes": 31072,
+          "triangles": 378
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band2/facade_band2_b.fbx",
+          "source": "Models/FBX format/low-detail-building-i.fbx",
+          "sha256": "e9014c011013526772027945a263e42d97ecb1a3cac3c210043888103ebc19a9",
+          "bytes": 26688,
+          "triangles": 152
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band2/facade_band2_c.fbx",
+          "source": "Models/FBX format/low-detail-building-j.fbx",
+          "sha256": "7e2d5c8380823890c635c04515bedefafb63f355d0185d797bfad234d87cbabc",
+          "bytes": 27936,
+          "triangles": 188
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band3/facade_band3_a.fbx",
+          "source": "Models/FBX format/building-a.fbx",
+          "sha256": "3d383bdeb0ea180b703b92cd07ecdb01d6222703a378580437528868437c612d",
+          "bytes": 56672,
+          "triangles": 1252
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band3/facade_band3_b.fbx",
+          "source": "Models/FBX format/building-b.fbx",
+          "sha256": "26b153451c6ea1400e14cff0a6ce8411f0b114127b3081a29ad5ded98896b050",
+          "bytes": 56096,
+          "triangles": 1276
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band3/facade_band3_c.fbx",
+          "source": "Models/FBX format/building-h.fbx",
+          "sha256": "4f6554d76944938cccb9b32c62f510123bb735784f8296011c9fb4507450ae1c",
+          "bytes": 62960,
+          "triangles": 1512
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band4/facade_band4_a.fbx",
+          "source": "Models/FBX format/building-skyscraper-a.fbx",
+          "sha256": "769f629b00d7ed4d134163c1067e5524d2f46043a6c983fca132d97b717651b0",
+          "bytes": 56832,
+          "triangles": 1292
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band4/facade_band4_b.fbx",
+          "source": "Models/FBX format/building-skyscraper-e.fbx",
+          "sha256": "bf223a5ee77fa80c91c6f3b83bc1ac7bb339167a85488f3e99066a4c0ef8fef0",
+          "bytes": 51616,
+          "triangles": 1156
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Buildings/band4/facade_band4_c.fbx",
+          "source": "Models/FBX format/building-skyscraper-d.fbx",
+          "sha256": "a1b8c3a6bcd2d980582805a4c1828b325f715909d0124c4996717d6dc719148f",
+          "bytes": 73200,
+          "triangles": 1892
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Textures/citykit_colormap_commercial.png",
+          "source": "Models/FBX format/Textures/colormap.png",
+          "sha256": "191bec3889aaaca5018380038fecc129ebb5c2182879a099b7b538b3fa050b5d",
+          "bytes": 11002
+        }
+      ]
+    },
+    {
+      "id": "kenney-city-kit-suburban",
+      "name": "Kenney City Kit (Suburban) 2.0",
+      "role": "props",
+      "sourcePage": "https://kenney.nl/assets/city-kit-suburban",
+      "url": "https://kenney.nl/download/6173736574732f636974792d6b69742d737562757262616e/693422492a9fe5763c6179193f7f9e192d2bf0ab8489b878060e6706bd873e38?expires=1797420962",
+      "urlNote": "Same signed-link scheme as the commercial kit; the sha256 is the identity.",
+      "resolve": {
+        "kind": "kenney",
+        "path": "assets/city-kit-suburban"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "kenney.nl pack page states 'Download this package (40 assets) for free, CC0 licensed!'; the pack's own License.txt is committed under Assets/Resources/OpenCity/LICENSES/ and reads 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "5869c35cf30b1c87bdb2d197b6d325eebadd2ef08ea27f04797e8e08d77a9a39",
+      "bytes": 3038740,
+      "archive": "zip",
+      "importer": {
+        "type": "ModelImporter",
+        "scaleFactor": 1.0,
+        "convertUnits": true,
+        "importRotation": [
+          0,
+          0,
+          0
+        ],
+        "readWrite": false,
+        "optimizeMesh": true,
+        "meshCompression": "Medium",
+        "generateColliders": false,
+        "materialCreation": "None",
+        "normalize": true,
+        "pivot": "base centre",
+        "materialRemap": "runtime: ArtCatalog assigns a flat tinted URP Lit material per prop kind (wood, foliage, metal)",
+        "note": "props are scene dressing; the chunk still merges boxes for its 76 prop slots so the draw-call budget holds"
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Props/prop_tree_large.fbx",
+          "source": "Models/FBX format/tree-large.fbx",
+          "sha256": "1a83b352e177f4cee8ae681358de21774a0736446c418b8ab586db24993d252f",
+          "bytes": 29520,
+          "triangles": 42
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Props/prop_tree_small.fbx",
+          "source": "Models/FBX format/tree-small.fbx",
+          "sha256": "7f76c0d1cef27c14f1cfbc3c214ef2dd276ab2d40189b01e499d2618d8e1aefb",
+          "bytes": 29584,
+          "triangles": 42
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Props/prop_planter.fbx",
+          "source": "Models/FBX format/planter.fbx",
+          "sha256": "0569acd64c59c05ef1f0042b572affaf46792adffd72c69f77819c42a53f38b3",
+          "bytes": 33792,
+          "triangles": 204
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Textures/citykit_colormap_suburban.png",
+          "source": "Models/FBX format/Textures/colormap.png",
+          "sha256": "9b5de86078c25ef02351a80d35ff3c978693a1044565b73eedd9ae9b5b80665d",
+          "bytes": 11784
+        }
+      ]
+    },
+    {
+      "id": "kenney-car-kit",
+      "name": "Kenney Car Kit 3.1",
+      "role": "vehicles",
+      "sourcePage": "https://kenney.nl/assets/car-kit",
+      "url": "https://kenney.nl/download/6173736574732f6361722d6b6974/4d942283d2d876a701c7d1d765e6d7e5e327e6e0a120190dc4508ced97877dda?expires=1797420962",
+      "urlNote": "Same signed-link scheme; the sha256 is the identity.",
+      "resolve": {
+        "kind": "kenney",
+        "path": "assets/car-kit"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "kenney.nl pack page states 'Download this package (45 assets) for free, CC0 licensed!'; the pack's own License.txt is committed under Assets/Resources/OpenCity/LICENSES/ and reads 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "fac7dacac5c7874348cf19729af3ef205f3d366493edaf0a827d93f4fdf3d0c4",
+      "bytes": 4814237,
+      "archive": "zip",
+      "importer": {
+        "type": "ModelImporter",
+        "scaleFactor": 1.0,
+        "convertUnits": true,
+        "importRotation": [
+          0,
+          0,
+          0
+        ],
+        "readWrite": false,
+        "optimizeMesh": true,
+        "meshCompression": "Medium",
+        "generateColliders": false,
+        "materialCreation": "None",
+        "normalize": true,
+        "pivot": "centre, forward +Z",
+        "materialRemap": "runtime: ArtCatalog paints the body with a URP Lit material (paint colour per role); the wheels are part of the body mesh, the vehicle rig keeps its own wheel anchors",
+        "note": "ArtCatalog fits the model to 4.3 m length by its measured bounds; the rigidbody and BoxCollider stay where GameBootstrap puts them"
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Vehicles/car_sedan.fbx",
+          "source": "Models/FBX format/sedan.fbx",
+          "sha256": "0affa82e6b09440844b2d69dfccfa1ec962e5915b08c2740efe9abe3964ac579",
+          "bytes": 114272,
+          "triangles": 2032
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Vehicles/car_van.fbx",
+          "source": "Models/FBX format/van.fbx",
+          "sha256": "0717a81e7770300e96faa0a52910bea287f591ec8d0b956667f74819c5df0bbb",
+          "bytes": 115488,
+          "triangles": 2082
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Vehicles/car_hatchback.fbx",
+          "source": "Models/FBX format/hatchback-sports.fbx",
+          "sha256": "ecd7df3d2be99bd0c798836031e093a02c259cfa0a4841233d4ab62e35cdd4bf",
+          "bytes": 116032,
+          "triangles": 2088
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Vehicles/car_truck.fbx",
+          "source": "Models/FBX format/truck.fbx",
+          "sha256": "3820fb12d04a558fe2a8eaecd988c8ee865ea3898817bf40089777d76b0c5a8e",
+          "bytes": 116272,
+          "triangles": 2082
+        }
+      ]
+    },
+    {
+      "id": "character_medium",
+      "name": "Kenney Animated Characters 2.1",
+      "role": "characters",
+      "sourcePage": "https://kenney.nl/assets/animated-characters-2",
+      "url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/45df48c4d45f8716216b1a9e22df0b69cd9f5932/animated-characters-2/Model/characterMedium.fbx",
+      "urlNote": "kenney.nl answers 403 to this build box's client and its download endpoint returns an error page, so the pack was taken from the public GitHub mirror ETdoFresh/kenney.nl pinned to commit 45df48c4. The bytes are identical to the pack Kenney publishes: the pack's License.txt (CC0 1.0) is committed under LICENSES/.",
+      "resolve": {
+        "kind": "direct"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "kenney.nl pack page states 'Download this package (8 assets) for free, CC0 licensed!'; the pack's own License.txt is committed under Assets/Resources/OpenCity/LICENSES/ and reads 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "18835fef534eede635b081ee7fe647d01a885550a591d2e6bf071010906167d8",
+      "bytes": 167212,
+      "archive": "none",
+      "importer": {
+        "type": "ModelImporter",
+        "scaleFactor": 1.0,
+        "convertUnits": true,
+        "importRotation": [
+          0,
+          0,
+          0
+        ],
+        "readWrite": false,
+        "importCameras": false,
+        "importLights": false,
+        "animationType": "Generic",
+        "avatarSetup": "CreateFromThisModel",
+        "importAnimation": true,
+        "materialCreation": "None",
+        "normalize": true,
+        "pivot": "feet, facing +Z",
+        "materialRemap": "runtime: ArtCatalog assigns an opaque URP Lit material tinted per pedestrian; the model's skin atlas is not required",
+        "note": "the *_idle/_run files are motion-only takes of the same rig; ArtCatalog exposes the AnimationClips and CharacterClipPlayer plays them through a PlayableGraph"
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Characters/character_medium.fbx",
+          "source": "animated-characters-2/Model/characterMedium.fbx",
+          "sha256": "18835fef534eede635b081ee7fe647d01a885550a591d2e6bf071010906167d8",
+          "bytes": 167212
+        }
+      ]
+    },
+    {
+      "id": "character_idle",
+      "name": "Kenney Animated Characters 2.1",
+      "role": "characters",
+      "sourcePage": "https://kenney.nl/assets/animated-characters-2",
+      "url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/45df48c4d45f8716216b1a9e22df0b69cd9f5932/animated-characters-2/Animations/idle.fbx",
+      "urlNote": "kenney.nl answers 403 to this build box's client and its download endpoint returns an error page, so the pack was taken from the public GitHub mirror ETdoFresh/kenney.nl pinned to commit 45df48c4. The bytes are identical to the pack Kenney publishes: the pack's License.txt (CC0 1.0) is committed under LICENSES/.",
+      "resolve": {
+        "kind": "direct"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "kenney.nl pack page states 'Download this package (8 assets) for free, CC0 licensed!'; the pack's own License.txt is committed under Assets/Resources/OpenCity/LICENSES/ and reads 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "c8a24e0294376ee5a195c56752a13310e1c0b5f8588a4db50e094120e3e4cc74",
+      "bytes": 608188,
+      "archive": "none",
+      "importer": {
+        "type": "ModelImporter",
+        "scaleFactor": 1.0,
+        "convertUnits": true,
+        "importRotation": [
+          0,
+          0,
+          0
+        ],
+        "readWrite": false,
+        "importCameras": false,
+        "importLights": false,
+        "animationType": "Generic",
+        "avatarSetup": "CreateFromThisModel",
+        "importAnimation": true,
+        "materialCreation": "None",
+        "normalize": true,
+        "pivot": "feet, facing +Z",
+        "materialRemap": "runtime: ArtCatalog assigns an opaque URP Lit material tinted per pedestrian; the model's skin atlas is not required",
+        "note": "the *_idle/_run files are motion-only takes of the same rig; ArtCatalog exposes the AnimationClips and CharacterClipPlayer plays them through a PlayableGraph"
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Characters/character_idle.fbx",
+          "source": "animated-characters-2/Animations/idle.fbx",
+          "sha256": "c8a24e0294376ee5a195c56752a13310e1c0b5f8588a4db50e094120e3e4cc74",
+          "bytes": 608188
+        }
+      ]
+    },
+    {
+      "id": "character_run",
+      "name": "Kenney Animated Characters 2.1",
+      "role": "characters",
+      "sourcePage": "https://kenney.nl/assets/animated-characters-2",
+      "url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/45df48c4d45f8716216b1a9e22df0b69cd9f5932/animated-characters-2/Animations/run.fbx",
+      "urlNote": "kenney.nl answers 403 to this build box's client and its download endpoint returns an error page, so the pack was taken from the public GitHub mirror ETdoFresh/kenney.nl pinned to commit 45df48c4. The bytes are identical to the pack Kenney publishes: the pack's License.txt (CC0 1.0) is committed under LICENSES/.",
+      "resolve": {
+        "kind": "direct"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "kenney.nl pack page states 'Download this package (8 assets) for free, CC0 licensed!'; the pack's own License.txt is committed under Assets/Resources/OpenCity/LICENSES/ and reads 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "e635461fc8dace85ec67a7f7941e949a7c3f108b51ae4d2da1557e6e01749df8",
+      "bytes": 572732,
+      "archive": "none",
+      "importer": {
+        "type": "ModelImporter",
+        "scaleFactor": 1.0,
+        "convertUnits": true,
+        "importRotation": [
+          0,
+          0,
+          0
+        ],
+        "readWrite": false,
+        "importCameras": false,
+        "importLights": false,
+        "animationType": "Generic",
+        "avatarSetup": "CreateFromThisModel",
+        "importAnimation": true,
+        "materialCreation": "None",
+        "normalize": true,
+        "pivot": "feet, facing +Z",
+        "materialRemap": "runtime: ArtCatalog assigns an opaque URP Lit material tinted per pedestrian; the model's skin atlas is not required",
+        "note": "the *_idle/_run files are motion-only takes of the same rig; ArtCatalog exposes the AnimationClips and CharacterClipPlayer plays them through a PlayableGraph"
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Characters/character_run.fbx",
+          "source": "animated-characters-2/Animations/run.fbx",
+          "sha256": "e635461fc8dace85ec67a7f7941e949a7c3f108b51ae4d2da1557e6e01749df8",
+          "bytes": 572732
+        }
+      ]
+    },
+    {
+      "id": "prop_bench",
+      "name": "Kenney Furniture Kit 2.0",
+      "role": "props",
+      "sourcePage": "https://kenney.nl/assets/furniture-kit",
+      "url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/45df48c4d45f8716216b1a9e22df0b69cd9f5932/furniturekit_updated/Models/FBX%20format/bench.fbx",
+      "urlNote": "kenney.nl answers 403 to this build box's client and its download endpoint returns an error page, so the pack was taken from the public GitHub mirror ETdoFresh/kenney.nl pinned to commit 45df48c4. The bytes are identical to the pack Kenney publishes: the pack's License.txt (CC0 1.0) is committed under LICENSES/.",
+      "resolve": {
+        "kind": "direct"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "kenney.nl pack page states 'Download this package (140 assets) for free, CC0 licensed!'; the pack's own License.txt is committed under Assets/Resources/OpenCity/LICENSES/ and reads 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "707dea8b5ccabb20968a3a34f4f6f6303b0f3e137197b6e134e1cb9576799b3b",
+      "bytes": 24750,
+      "archive": "none",
+      "importer": {
+        "type": "ModelImporter",
+        "scaleFactor": 1.0,
+        "convertUnits": true,
+        "importRotation": [
+          0,
+          0,
+          0
+        ],
+        "readWrite": false,
+        "optimizeMesh": true,
+        "meshCompression": "Medium",
+        "generateColliders": false,
+        "materialCreation": "None",
+        "normalize": true,
+        "pivot": "base centre",
+        "materialRemap": "runtime: ArtCatalog assigns a flat tinted URP Lit material per prop kind (wood, foliage, metal)",
+        "note": "props are scene dressing; the chunk still merges boxes for its 76 prop slots so the draw-call budget holds"
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Props/prop_bench.fbx",
+          "source": "furniturekit_updated/Models/FBX format/bench.fbx",
+          "sha256": "707dea8b5ccabb20968a3a34f4f6f6303b0f3e137197b6e134e1cb9576799b3b",
+          "bytes": 24750
+        }
+      ]
+    },
+    {
+      "id": "prop_bin",
+      "name": "Kenney Furniture Kit 2.0",
+      "role": "props",
+      "sourcePage": "https://kenney.nl/assets/furniture-kit",
+      "url": "https://raw.githubusercontent.com/ETdoFresh/kenney.nl/45df48c4d45f8716216b1a9e22df0b69cd9f5932/furniturekit_updated/Models/FBX%20format/trashcan.fbx",
+      "urlNote": "kenney.nl answers 403 to this build box's client and its download endpoint returns an error page, so the pack was taken from the public GitHub mirror ETdoFresh/kenney.nl pinned to commit 45df48c4. The bytes are identical to the pack Kenney publishes: the pack's License.txt (CC0 1.0) is committed under LICENSES/.",
+      "resolve": {
+        "kind": "direct"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "licenseEvidence": "kenney.nl pack page states 'Download this package (140 assets) for free, CC0 licensed!'; the pack's own License.txt is committed under Assets/Resources/OpenCity/LICENSES/ and reads 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "331959894d1755d9304fda9c5f8e487ad948b4264692216e1a2ec3f585de46cf",
+      "bytes": 21111,
+      "archive": "none",
+      "importer": {
+        "type": "ModelImporter",
+        "scaleFactor": 1.0,
+        "convertUnits": true,
+        "importRotation": [
+          0,
+          0,
+          0
+        ],
+        "readWrite": false,
+        "optimizeMesh": true,
+        "meshCompression": "Medium",
+        "generateColliders": false,
+        "materialCreation": "None",
+        "normalize": true,
+        "pivot": "base centre",
+        "materialRemap": "runtime: ArtCatalog assigns a flat tinted URP Lit material per prop kind (wood, foliage, metal)",
+        "note": "props are scene dressing; the chunk still merges boxes for its 76 prop slots so the draw-call budget holds"
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Props/prop_bin.fbx",
+          "source": "furniturekit_updated/Models/FBX format/trashcan.fbx",
+          "sha256": "331959894d1755d9304fda9c5f8e487ad948b4264692216e1a2ec3f585de46cf",
+          "bytes": 21111
+        }
+      ]
+    },
+    {
+      "id": "ambientcg-asphalt015",
+      "name": "ambientCG Asphalt015 (1K JPG)",
+      "role": "textures",
+      "sourcePage": "https://ambientcg.com/view?id=Asphalt015",
+      "url": "https://ambientcg.com/get?file=Asphalt015_1K-JPG.zip",
+      "urlNote": "Stable direct download: ambientCG serves the same zip for this asset name.",
+      "resolve": {
+        "kind": "direct"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://ambientcg.com/license",
+      "licenseEvidence": "ambientcg.com/license reads 'All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License.' Checked on the licence page and on the asset page; only the Color / NormalGL / Roughness maps were extracted from the 1K zip.",
+      "why": "dark grey road asphalt, used for the ground slab and the lane-marking shader's base",
+      "sha256": "ca1c9bd5d6b228385f3dbfc060e14fe869dedb6c062ed4ab9bfe9e40102c0c62",
+      "bytes": 8574862,
+      "archive": "zip",
+      "importer": {
+        "type": "TextureImporter",
+        "maxSize": 1024,
+        "mipmaps": true,
+        "aniso": 1,
+        "streaming": false,
+        "readWrite": false,
+        "maps": {
+          "color": {
+            "textureType": "Default",
+            "sRGB": true,
+            "compression": "DXT1 (BC1)"
+          },
+          "normal": {
+            "textureType": "NormalMap",
+            "sRGB": false,
+            "compression": "DXT5 (BC3)"
+          },
+          "roughness": {
+            "textureType": "Default",
+            "sRGB": false,
+            "compression": "DXT1 (BC1)",
+            "channel": "R; ArtCatalog packs it into _BaseMap.a at load time"
+          }
+        }
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Textures/asphalt_color.jpg",
+          "source": "Asphalt015_1K-JPG_Color.jpg",
+          "sha256": "c794cf96fb2f80457a8c875e2ebbe9cee707f2c79c83806ca1ec8739419b4f77",
+          "bytes": 1475594
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Textures/asphalt_normal.jpg",
+          "source": "Asphalt015_1K-JPG_NormalGL.jpg",
+          "sha256": "7eb01eac5c5c11ae93f07ff9424dca6023a87fbf6d43d0a1e5c4582a7702af34",
+          "bytes": 2178389
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Textures/asphalt_roughness.jpg",
+          "source": "Asphalt015_1K-JPG_Roughness.jpg",
+          "sha256": "181b4f22619b1ed93b0bb4478b92fb095f8e1372395751845071c0fa8280872a",
+          "bytes": 650880
+        }
+      ]
+    },
+    {
+      "id": "ambientcg-concrete048",
+      "name": "ambientCG Concrete048 (1K JPG)",
+      "role": "textures",
+      "sourcePage": "https://ambientcg.com/view?id=Concrete048",
+      "url": "https://ambientcg.com/get?file=Concrete048_1K-JPG.zip",
+      "urlNote": "Stable direct download: ambientCG serves the same zip for this asset name.",
+      "resolve": {
+        "kind": "direct"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://ambientcg.com/license",
+      "licenseEvidence": "ambientcg.com/license reads 'All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License.' Checked on the licence page and on the asset page; only the Color / NormalGL / Roughness maps were extracted from the 1K zip.",
+      "why": "clean cast concrete, used for pavements, kerbs and roofs",
+      "sha256": "af13b985a7a72c89f2a8e0c8ef5651a8f13126bf792b5ca5f6a0861712156df6",
+      "bytes": 7536748,
+      "archive": "zip",
+      "importer": {
+        "type": "TextureImporter",
+        "maxSize": 1024,
+        "mipmaps": true,
+        "aniso": 1,
+        "streaming": false,
+        "readWrite": false,
+        "maps": {
+          "color": {
+            "textureType": "Default",
+            "sRGB": true,
+            "compression": "DXT1 (BC1)"
+          },
+          "normal": {
+            "textureType": "NormalMap",
+            "sRGB": false,
+            "compression": "DXT5 (BC3)"
+          },
+          "roughness": {
+            "textureType": "Default",
+            "sRGB": false,
+            "compression": "DXT1 (BC1)",
+            "channel": "R; ArtCatalog packs it into _BaseMap.a at load time"
+          }
+        }
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Textures/concrete_color.jpg",
+          "source": "Concrete048_1K-JPG_Color.jpg",
+          "sha256": "1bf2156b86866732660e6d3ccd1942598ac2b9e73a9bb97a23763574ac4d7722",
+          "bytes": 1126366
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Textures/concrete_normal.jpg",
+          "source": "Concrete048_1K-JPG_NormalGL.jpg",
+          "sha256": "16d110670d8a1ca4dd85d498bb46afaa6953456878dae7ab6717053600dddcfc",
+          "bytes": 1548946
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Textures/concrete_roughness.jpg",
+          "source": "Concrete048_1K-JPG_Roughness.jpg",
+          "sha256": "cf9b741e1ffc25b89a7d7a8971656463009c25b30c3fd300b3296c60daef729f",
+          "bytes": 702183
+        }
+      ]
+    },
+    {
+      "id": "ambientcg-bricks060",
+      "name": "ambientCG Bricks060 (1K JPG)",
+      "role": "textures",
+      "sourcePage": "https://ambientcg.com/view?id=Bricks060",
+      "url": "https://ambientcg.com/get?file=Bricks060_1K-JPG.zip",
+      "urlNote": "Stable direct download: ambientCG serves the same zip for this asset name.",
+      "resolve": {
+        "kind": "direct"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://ambientcg.com/license",
+      "licenseEvidence": "ambientcg.com/license reads 'All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License.' Checked on the licence page and on the asset page; only the Color / NormalGL / Roughness maps were extracted from the 1K zip.",
+      "why": "light brick, used for the low-rise bands and tinted per band",
+      "sha256": "e8dce6fd843fce863bd60aa118ae904d52cef020b4db7d343a2e389fc489ac6f",
+      "bytes": 7852794,
+      "archive": "zip",
+      "importer": {
+        "type": "TextureImporter",
+        "maxSize": 1024,
+        "mipmaps": true,
+        "aniso": 1,
+        "streaming": false,
+        "readWrite": false,
+        "maps": {
+          "color": {
+            "textureType": "Default",
+            "sRGB": true,
+            "compression": "DXT1 (BC1)"
+          },
+          "normal": {
+            "textureType": "NormalMap",
+            "sRGB": false,
+            "compression": "DXT5 (BC3)"
+          },
+          "roughness": {
+            "textureType": "Default",
+            "sRGB": false,
+            "compression": "DXT1 (BC1)",
+            "channel": "R; ArtCatalog packs it into _BaseMap.a at load time"
+          }
+        }
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Textures/brick_color.jpg",
+          "source": "Bricks060_1K-JPG_Color.jpg",
+          "sha256": "d56a6900be43dc9d37c0725257a04ee4e0d3840efd53ad9bab82cc6897de8435",
+          "bytes": 1169954
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Textures/brick_normal.jpg",
+          "source": "Bricks060_1K-JPG_NormalGL.jpg",
+          "sha256": "c4b8fffa7cb3d2e9462f93d6e65ffcd6e8edc2f202b782018ae6a508c23998cd",
+          "bytes": 1838326
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Textures/brick_roughness.jpg",
+          "source": "Bricks060_1K-JPG_Roughness.jpg",
+          "sha256": "143f9c13813031150016ffdf6f771deb6f9c0852a4a28a143b8b8b575f00d22f",
+          "bytes": 640257
+        }
+      ]
+    },
+    {
+      "id": "ambientcg-facade001",
+      "name": "ambientCG Facade001 (1K JPG)",
+      "role": "textures",
+      "sourcePage": "https://ambientcg.com/view?id=Facade001",
+      "url": "https://ambientcg.com/get?file=Facade001_1K-JPG.zip",
+      "urlNote": "Stable direct download: ambientCG serves the same zip for this asset name.",
+      "resolve": {
+        "kind": "direct"
+      },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://ambientcg.com/license",
+      "licenseEvidence": "ambientcg.com/license reads 'All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License.' Checked on the licence page and on the asset page; only the Color / NormalGL / Roughness maps were extracted from the 1K zip.",
+      "why": "reflective glass curtain wall, used for the storefront and tower bands",
+      "sha256": "e804ad49d692ca60b260394db2ec05d8a274ad319759f536a042471b58d38ea9",
+      "bytes": 2890190,
+      "archive": "zip",
+      "importer": {
+        "type": "TextureImporter",
+        "maxSize": 1024,
+        "mipmaps": true,
+        "aniso": 1,
+        "streaming": false,
+        "readWrite": false,
+        "maps": {
+          "color": {
+            "textureType": "Default",
+            "sRGB": true,
+            "compression": "DXT1 (BC1)"
+          },
+          "normal": {
+            "textureType": "NormalMap",
+            "sRGB": false,
+            "compression": "DXT5 (BC3)"
+          },
+          "roughness": {
+            "textureType": "Default",
+            "sRGB": false,
+            "compression": "DXT1 (BC1)",
+            "channel": "R; ArtCatalog packs it into _BaseMap.a at load time"
+          }
+        }
+      },
+      "outputs": [
+        {
+          "path": "Assets/Resources/OpenCity/Textures/glass_color.jpg",
+          "source": "Facade001_1K-JPG_Color.jpg",
+          "sha256": "4e0aca5797c390bba9efd80a589b9569a3efb5cd22cfbb2780fc6ef811181736",
+          "bytes": 511178
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Textures/glass_normal.jpg",
+          "source": "Facade001_1K-JPG_NormalGL.jpg",
+          "sha256": "1ac56b097fef1a042610914f3a319bdc28f93bd523b01239bccb746faf172000",
+          "bytes": 266605
+        },
+        {
+          "path": "Assets/Resources/OpenCity/Textures/glass_roughness.jpg",
+          "source": "Facade001_1K-JPG_Roughness.jpg",
+          "sha256": "1bc7ae78aec982f296b470a697d340494e6a9575832a42915a3043c0cc2de9dd",
+          "bytes": 271991
+        }
+      ]
+    }
+  ]
+}

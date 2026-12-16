@@ -28,6 +28,9 @@ namespace OpenCity.World
         [Tooltip("Optional modular façade art. Empty, switched off, or a band with no prefabs keeps the procedural boxes.")]
         [SerializeField] ModularFacadePalette m_FacadePalette;
 
+        [Tooltip("Optional runtime art catalog. Empty keeps every material the config specifies, which is the shipped greybox look.")]
+        [NonSerialized] ArtCatalog m_Art;
+
         [Tooltip("Transform the residency set is centred on; the bootstrap binds the player here.")]
         [SerializeField] Transform m_Focus;
 
@@ -56,6 +59,7 @@ namespace OpenCity.World
         ChunkGrid m_Grid;
         StreamingDirector m_Director;
         Material[] m_BuildingMaterials;
+        Material[] m_FacadeMaterials;
         Material m_GroundMaterial;
         Material m_PavementMaterial;
         Material[] m_PropMaterials;
@@ -68,6 +72,7 @@ namespace OpenCity.World
         bool m_HasFocus;
         bool m_Initialised;
         bool m_MaterialsReady;
+        bool m_ConfiguredMaterials;
         int m_LiveMeshes;
         int m_LiveFacades;
 
@@ -76,6 +81,13 @@ namespace OpenCity.World
 
         /// <summary>Façade prefab instances currently under resident chunks; 0 whenever the palette is off, empty or unset.</summary>
         public int LiveFacadeInstances => m_LiveFacades;
+
+        /// <summary>Optional real art (façade models and PBR surfaces); null keeps the procedural materials untouched.</summary>
+        public ArtCatalog Art
+        {
+            get => m_Art;
+            set => m_Art = value;
+        }
 
         /// <summary>The optional façade palette; assigning null is how a build reverts to greybox boxes.</summary>
         public ModularFacadePalette FacadePalette
@@ -127,6 +139,14 @@ namespace OpenCity.World
             Bind(worldConfig, layoutConfig, focus, seed);
         }
 
+        /// <summary>Full wiring: the palette for the boxes-to-models switch and the catalog for the models and PBR surfaces.</summary>
+        public void Bind(WorldConfig worldConfig, CityLayoutConfig layoutConfig, ModularFacadePalette facadePalette,
+            Transform focus, int seed, ArtCatalog art)
+        {
+            if (art != null) m_Art = art;
+            Bind(worldConfig, layoutConfig, facadePalette, focus, seed);
+        }
+
         /// <summary>Moves the streaming centre without a rebind.</summary>
         public void SetFocus(Transform focus) => m_Focus = focus;
 
@@ -161,8 +181,13 @@ namespace OpenCity.World
         /// <summary>One material per palette band plus asphalt, pavement and prop colours, taken from the config's material assets when it has them.</summary>
         void CreateMaterials()
         {
-            if (UseConfigMaterials()) return;
+            if (!UseConfigMaterials()) CreateFallbackMaterials();
+            AdoptArtMaterials();
+        }
 
+        /// <summary>The procedural materials: one per band plus asphalt, pavement and prop colours, all from one shader.</summary>
+        void CreateFallbackMaterials()
+        {
             Shader shader = ResolveLitShader();
             if (shader == null)
             {
@@ -200,6 +225,61 @@ namespace OpenCity.World
         }
 
         /// <summary>
+        /// Swaps in the catalog's art where it has some, and leaves every other slot exactly as the config or the fallback
+        /// built it. Two slots are deliberately never replaced: the ground keeps <c>OpenCity/Asphalt</c> because that shader
+        /// paints the lane markings the city is read by, and the band boxes keep <c>OpenCity/Facade</c> because that shader
+        /// draws their windows — the PBR asphalt only stands in for the ground when no config material exists at all.
+        /// Each material is created once per builder and shared by every chunk, so texture memory does not multiply.
+        /// </summary>
+        void AdoptArtMaterials()
+        {
+            if (m_Art == null || !m_MaterialsReady) return;
+
+            Material pavement = m_Art.CreateSurfaceMaterial(SurfaceKind.Concrete, TintOf(m_PavementMaterial, new Color(0.58f, 0.58f, 0.56f)), SurfacePavementMetres);
+            if (pavement != null) m_PavementMaterial = pavement;
+
+            Material kerb = m_Art.CreateSurfaceMaterial(SurfaceKind.Concrete, TintOf(m_CurbMaterial, new Color(0.6f, 0.59f, 0.56f)), SurfaceKerbMetres);
+            if (kerb != null) m_CurbMaterial = kerb;
+
+            Material roof = m_Art.CreateSurfaceMaterial(SurfaceKind.Brick, TintOf(m_RoofMaterial, new Color(0.44f, 0.45f, 0.46f)), SurfaceRoofMetres);
+            if (roof != null) m_RoofMaterial = roof;
+
+            Material storefront = m_Art.CreateSurfaceMaterial(SurfaceKind.Glass, TintOf(m_StorefrontMaterial, new Color(0.3f, 0.32f, 0.35f)), SurfaceStorefrontMetres);
+            if (storefront != null) m_StorefrontMaterial = storefront;
+
+            if (!m_ConfiguredMaterials)
+            {
+                // Fallback ground only: with a config asset the ground is the lane-marking shader and must stay that.
+                Material ground = m_Art.CreateSurfaceMaterial(SurfaceKind.Asphalt, TintOf(m_GroundMaterial, new Color(0.16f, 0.17f, 0.18f)), SurfaceGroundMetres);
+                if (ground != null) m_GroundMaterial = ground;
+            }
+
+            int bands = m_BuildingMaterials != null ? m_BuildingMaterials.Length : 0;
+            m_FacadeMaterials = bands > 0 ? new Material[bands] : null;
+            for (int band = 0; band < bands; band++)
+            {
+                if (m_Art.FacadesForBand(band).Length == 0) continue;
+                m_FacadeMaterials[band] = m_Art.CreateBandMaterial(band, TintOf(m_BuildingMaterials[band], Color.gray));
+            }
+        }
+
+        /// <summary>Metres one tile of each surface texture covers; the generator's UVs are authored in metres.</summary>
+        const float SurfaceGroundMetres = 8f;
+        const float SurfacePavementMetres = 4f;
+        const float SurfaceKerbMetres = 2f;
+        const float SurfaceRoofMetres = 3f;
+        const float SurfaceStorefrontMetres = 2.5f;
+
+        /// <summary>A material's main colour, or the supplied fallback when the shader does not expose one.</summary>
+        static Color TintOf(Material material, Color fallback)
+        {
+            if (material == null) return fallback;
+            if (material.HasProperty("_BaseColor")) return material.GetColor("_BaseColor");
+            if (material.HasProperty("_Color")) return material.color;
+            return fallback;
+        }
+
+        /// <summary>
         /// Adopts the config's material assets when every slot it needs is filled. A material asset in the build drags
         /// in exactly the shader variants it uses, which is what lets URP Lit/Unlit stay out of
         /// GraphicsSettings.m_AlwaysIncludedShaders (those three entries cost 294,912 variants and hours of build time).
@@ -224,6 +304,7 @@ namespace OpenCity.World
             m_StorefrontMaterial = config.storefrontMaterial != null ? config.storefrontMaterial : config.pavementMaterial;
             m_RoofMaterial = config.roofMaterial != null ? config.roofMaterial : config.pavementMaterial;
             m_MaterialsReady = true;
+            m_ConfiguredMaterials = true;
             return true;
         }
 
@@ -477,6 +558,11 @@ namespace OpenCity.World
 
                 GameObject instance = UnityEngine.Object.Instantiate(prefab, facadeRoot, false);
                 if (instance == null) continue;
+
+                Material facadeMaterial = m_FacadeMaterials != null && band < m_FacadeMaterials.Length
+                    ? m_FacadeMaterials[band]
+                    : null;
+                if (facadeMaterial != null) ArtCatalog.ApplyMaterial(instance, facadeMaterial);
 
                 Transform t = instance.transform;
                 t.localPosition = new Vector3(building.CenterX, 0f, building.CenterZ);
