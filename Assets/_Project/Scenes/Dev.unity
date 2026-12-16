@@ -169,6 +169,7 @@ MonoBehaviour:
   m_Sun: {fileID: 200002}
   m_WorldConfig: {fileID: 0}
   m_CityLayout: {fileID: 11400000, guid: a162a453e41b06eb5e269c97ff2650d3, type: 2}
+  m_FacadePalette: {fileID: 11400000, guid: 8ba8cb9a92c24f068870f6f076fc2e4c, type: 2}
   m_VehicleConfig: {fileID: 0}
   m_LocomotionConfig: {fileID: 0}
   m_AIConfig: {fileID: 0}
