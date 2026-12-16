@@ -17,7 +17,11 @@ namespace OpenCity.Editor
 
         public static void BuildWebGL()
         {
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+            // Disabled on purpose: a pre-compressed .br body loses its Content-Encoding when it passes through
+            // an edge/CDN, so the browser gets brotli bytes it never asked to decode and Unity dies before
+            // instantiate (observed: 25 MB body delivered as identity through a Cloudflare tunnel). Left
+            // uncompressed, every CDN and static host compresses it on the wire correctly.
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
             PlayerSettings.WebGL.memorySize = 1024;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.WebGL, ScriptingImplementation.IL2CPP);
