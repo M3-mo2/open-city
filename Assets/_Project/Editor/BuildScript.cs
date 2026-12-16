@@ -27,6 +27,13 @@ namespace OpenCity.Editor
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.WebGL, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.WebGL, ManagedStrippingLevel.Medium);
 
+            // Player identity is set here, not in a hand-written ProjectSettings.asset: a partial asset
+            // written by hand made the Input System throw "Invalid value of 'activeInputHandler' setting: -1"
+            // and every action binding died, so Unity keeps ownership of that file.
+            PlayerSettings.companyName = "Open City";
+            PlayerSettings.productName = "Open City";
+            PlayerSettings.bundleVersion = "0.1.0";
+
             var scenes = File.Exists(ScenePath) ? new[] { ScenePath } : Array.Empty<string>();
             if (scenes.Length == 0)
             {

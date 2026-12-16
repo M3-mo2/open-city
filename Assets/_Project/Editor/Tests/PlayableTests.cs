@@ -1,8 +1,10 @@
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using OpenCity.Core;
 using OpenCity.UI;
 using OpenCity.World;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace OpenCity.Editor.Tests
 {
@@ -300,6 +302,9 @@ namespace OpenCity.Editor.Tests
         {
             // Replays the shipped WebGL failure: the player has URP stripped, so every lookup returns null.
             CityBuilder.ShaderResolver = _ => null;
+            // The guard logs one clear error; without declaring it here the runner fails the test on the
+            // "unhandled log message" rule even though the behaviour under test is exactly that error.
+            LogAssert.Expect(LogType.Error, new Regex("No lit shader in this player"));
             int reportsBefore = CityBuilder.MissingShaderReports;
             int baseline = CityBuilder.TotalLiveMeshes;
 
