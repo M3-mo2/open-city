@@ -31,8 +31,13 @@
 crashlytics-build.properties
 sysinfo.txt
 
-# Downloaded third-party assets (see tools/fetch-assets.sh)
-Assets/ThirdParty/
+# Downloaded third-party assets. The manifest is tools/assets.json; binaries are fetched into Assets/ThirdParty by
+# tools/fetch-assets.mjs and never committed. Only the .meta files and the generated SOURCES.md are tracked, so a
+# Unity import of a fresh clone has stable GUIDs but no art.
+Assets/ThirdParty/**
+!Assets/ThirdParty/**/
+!Assets/ThirdParty/SOURCES.md
+!Assets/ThirdParty/**/*.meta
 Assets/_Downloaded/
 
 # CI
