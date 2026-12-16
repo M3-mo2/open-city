@@ -47,8 +47,17 @@ namespace OpenCity.Bootstrap
             m_CellSize = cellSize;
             if (layout == null || layout.RoadCount == 0) return;
 
-            Material carMaterial = MakeMaterial("TrafficCar", new Color(0.72f, 0.26f, 0.20f));
-            Material pedMaterial = MakeMaterial("TrafficPedestrian", new Color(0.20f, 0.30f, 0.55f));
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null)
+            {
+                // Same stripped-shader build as CityBuilder: no material, so no actors and no per-actor throw.
+                CityBuilder.ReportMissingShader();
+                return;
+            }
+
+            Material carMaterial = MakeMaterial(shader, "TrafficCar", new Color(0.72f, 0.26f, 0.20f));
+            Material pedMaterial = MakeMaterial(shader, "TrafficPedestrian", new Color(0.20f, 0.30f, 0.55f));
 
             m_Cars = new Transform[m_CarCount];
             m_CarFrom = new Vector3[m_CarCount];
@@ -143,10 +152,8 @@ namespace OpenCity.Bootstrap
             }
         }
 
-        static Material MakeMaterial(string name, Color colour)
+        static Material MakeMaterial(Shader shader, string name, Color colour)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
             var material = new Material(shader) { name = name };
             material.color = colour;
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", colour);

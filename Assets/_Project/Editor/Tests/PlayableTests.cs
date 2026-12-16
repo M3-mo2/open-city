@@ -246,6 +246,7 @@ namespace OpenCity.Editor.Tests
         [TearDown]
         public void TearDown()
         {
+            CityBuilder.ShaderResolver = Shader.Find;
             Object.DestroyImmediate(m_GameObject);
             Object.DestroyImmediate(m_World);
             Object.DestroyImmediate(m_Layout);
@@ -292,6 +293,43 @@ namespace OpenCity.Editor.Tests
             Assert.AreEqual(count, builder.LiveMeshCount);
             Assert.AreEqual(baseline + count, CityBuilder.TotalLiveMeshes);
             builder.ReleaseAll();
+        }
+
+        [Test]
+        public void StrippedShadersReportOnceAndBuildNoChunks()
+        {
+            // Replays the shipped WebGL failure: the player has URP stripped, so every lookup returns null.
+            CityBuilder.ShaderResolver = _ => null;
+            int reportsBefore = CityBuilder.MissingShaderReports;
+            int baseline = CityBuilder.TotalLiveMeshes;
+
+            var builder = m_GameObject.AddComponent<CityBuilder>();
+            builder.Bind(m_World, m_Layout, null, 7);
+
+            Assert.IsFalse(builder.MaterialsReady, "a null shader lookup must leave the builder without materials");
+            Assert.IsNull(builder.BuildChunk(new ChunkCoord(0, 0)), "no material means no chunk");
+            Assert.IsNull(builder.BuildChunk(new ChunkCoord(1, 1)), "the second chunk must fail the same way");
+            Assert.AreEqual(0, builder.LiveMeshCount);
+            Assert.AreEqual(0, builder.ResidentChunks);
+            Assert.AreEqual(baseline, CityBuilder.TotalLiveMeshes);
+            Assert.AreEqual(reportsBefore + 1, CityBuilder.MissingShaderReports,
+                "the stripped-shader path must log once, not once per chunk");
+        }
+
+        [Test]
+        public void ControlWithAResolvedShaderTheChunkIsBuilt()
+        {
+            // Control for the test above: the guard must not stop a build that does have a shader.
+            CityBuilder.ShaderResolver = _ => Shader.Find("Sprites/Default");
+            var builder = m_GameObject.AddComponent<CityBuilder>();
+            builder.Bind(m_World, m_Layout, null, 7);
+
+            Assert.IsTrue(builder.MaterialsReady);
+            Assert.NotNull(builder.BuildChunk(new ChunkCoord(0, 0)));
+            Assert.Greater(builder.LiveMeshCount, 0);
+
+            builder.ReleaseAll();
+            Assert.AreEqual(0, builder.LiveMeshCount);
         }
 
         [Test]
