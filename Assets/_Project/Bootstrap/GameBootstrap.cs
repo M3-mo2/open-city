@@ -53,6 +53,9 @@ namespace OpenCity.Bootstrap
         const float CarVisualBaseY = 0.175f;
 
         WorldClock m_Clock;
+        bool m_Probe;
+        float m_ProbeTimer;
+
         CityBuilder m_City;
         PlayerRig m_Rig;
         TrafficDirector m_Traffic;
@@ -79,12 +82,36 @@ namespace OpenCity.Bootstrap
         {
             if (!Booted) return;
             GameEvents.Tick(Time.deltaTime);
+            TickProbe();
+        }
+
+        /// <summary>
+        /// With ?debug=1 the scene writes its state to the browser console once a second. The WebGL player cannot be
+        /// inspected from a screenshot alone, and a headless browser here loses the context on heavy frames, so the
+        /// numbers (resident chunks, camera height, tier, boot reason) are the only reliable signal.
+        /// </summary>
+        void TickProbe()
+        {
+            if (!m_Probe) return;
+            m_ProbeTimer -= Time.deltaTime;
+            if (m_ProbeTimer > 0f) return;
+            m_ProbeTimer = 1f;
+
+            Camera cam = Camera.main;
+            Vector3 p = cam != null ? cam.transform.position : Vector3.zero;
+            Debug.Log(string.Concat(
+                "[probe] t=", Time.timeSinceLevelLoad.ToString("F1"),
+                " chunks=", m_City != null ? m_City.ResidentChunks : -1,
+                " cam=(", p.x.ToString("F1"), ",", p.y.ToString("F1"), ",", p.z.ToString("F1"), ")",
+                " look=", cam != null ? cam.transform.forward.y.ToString("F2") : "n/a",
+                " tier=", QualityPreference.Resolve()));
         }
 
         /// <summary>Builds the scene graph; returns false with a single human-readable reason when a required piece is missing.</summary>
         bool TryBoot(out string reason)
         {
             reason = null;
+            m_Probe = System.Uri.UnescapeDataString(Application.absoluteURL ?? string.Empty).Contains("debug=1");
 
             if (m_WorldConfig == null)
             {
