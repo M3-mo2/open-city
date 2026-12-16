@@ -1,0 +1,11 @@
+{
+    "name": "OpenCity.Presentation",
+    "rootNamespace": "OpenCity.Presentation",
+    "references": [
+        "OpenCity.Core",
+        "OpenCity.World",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true
+}

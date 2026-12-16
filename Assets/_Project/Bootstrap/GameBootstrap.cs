@@ -1,6 +1,7 @@
 using OpenCity.AI;
 using OpenCity.Character;
 using OpenCity.Core;
+using OpenCity.Presentation;
 using OpenCity.UI;
 using OpenCity.Vehicle;
 using OpenCity.World;
@@ -25,6 +26,9 @@ namespace OpenCity.Bootstrap
         [Header("Scene")]
         [Tooltip("Directional light the day cycle drives; found at Awake when empty.")]
         [SerializeField] Light m_Sun;
+
+        [Tooltip("Gradient skybox material the atmosphere animates; empty means RenderSettings.skybox.")]
+        [SerializeField] Material m_SkyMaterial;
 
         [Tooltip("World seed shared by every cell; the same seed always produces the same city.")]
         [SerializeField] int m_Seed = 1337;
@@ -109,6 +113,14 @@ namespace OpenCity.Bootstrap
             SerializedBinder.TrySet(dayCycle, "m_Sun", m_Sun);
             dayCycle.Bind(m_Clock);
 
+            // Air and sky follow the same clock as the sun, so fog, sky gradient and light cannot disagree.
+            var atmosphere = m_Sun.GetComponent<AtmosphereController>();
+            if (atmosphere == null) atmosphere = m_Sun.gameObject.AddComponent<AtmosphereController>();
+            atmosphere.Bind(dayCycle, m_SkyMaterial != null ? m_SkyMaterial : RenderSettings.skybox, m_Sun);
+
+            // One global volume for the whole scene; created with a code-built profile when the scene ships none.
+            CameraLook.EnsureVolume();
+
             ChunkCoord centreCell = new ChunkCoord(m_WorldConfig.chunksPerAxis / 2, m_WorldConfig.chunksPerAxis / 2);
             Vector3 spawn = new Vector3((centreCell.X + 0.5f) * m_WorldConfig.chunkSize, 0f, (centreCell.Z + 0.5f) * m_WorldConfig.chunkSize);
 
@@ -173,6 +185,7 @@ namespace OpenCity.Bootstrap
             camera.depth = 0f;
             go.tag = "MainCamera";
             go.AddComponent<AudioListener>();
+            CameraLook.Wire(camera);
             return camera;
         }
 
@@ -185,6 +198,7 @@ namespace OpenCity.Bootstrap
             camera.farClipPlane = 1500f;
             camera.depth = 1f;
             go.AddComponent<VehicleCameraRig>();
+            CameraLook.Wire(camera);
             camera.enabled = false;
             return camera;
         }
