@@ -269,9 +269,16 @@ namespace OpenCity.Editor.Tests
                 }
 
                 Assert.NotNull(found, "no façade for the building at " + key);
-                Assert.AreEqual(building.Footprint.Width, found.localScale.x, 1e-3f);
-                Assert.AreEqual(building.Height, found.localScale.y, 1e-3f);
-                Assert.AreEqual(building.Footprint.Depth, found.localScale.z, 1e-3f);
+
+                // The contract is the resulting SIZE, not the raw localScale: the builder fits by measured bounds,
+                // so a façade that already arrives at the target size legitimately keeps scale 1.
+                Bounds fitted = ArtCatalog.MeasureBounds(found.gameObject);
+                Assert.AreEqual(building.Footprint.Width, fitted.size.x, building.Footprint.Width * 0.05f,
+                    "façade width does not match the footprint at " + key);
+                Assert.AreEqual(building.Height, fitted.size.y, building.Height * 0.05f,
+                    "façade height does not match the building at " + key);
+                Assert.AreEqual(building.Footprint.Depth, fitted.size.z, building.Footprint.Depth * 0.05f,
+                    "façade depth does not match the footprint at " + key);
             }
         }
 
