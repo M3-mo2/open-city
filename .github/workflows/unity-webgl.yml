@@ -43,6 +43,12 @@ jobs:
         with:
           path: Library
           key: Library-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+      # GitHub-hosted runners can carry a cached Docker credential that the daemon sends to Docker Hub;
+      # for a public image that turns an anonymous pull into "authentication required - incorrect
+      # username or password". Dropping the cached config before the pull restores anonymous access.
+      - name: Clear cached docker credentials
+        run: rm -f "$HOME/.docker/config.json"
+
       - uses: game-ci/unity-test-runner@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -69,6 +75,12 @@ jobs:
         with:
           path: Library
           key: Library-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+      # GitHub-hosted runners can carry a cached Docker credential that the daemon sends to Docker Hub;
+      # for a public image that turns an anonymous pull into "authentication required - incorrect
+      # username or password". Dropping the cached config before the pull restores anonymous access.
+      - name: Clear cached docker credentials
+        run: rm -f "$HOME/.docker/config.json"
+
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
