@@ -6,7 +6,17 @@ namespace OpenCity.Core
     public sealed class WorldClock
     {
         public float DayLengthSeconds { get; set; } = 1200f;
+
+        /// <summary>Normalized 0..1 day time the clock starts at; 0 is midnight, so a fresh session would open
+        /// in the dark. Sessions start mid-morning instead, which is what a first look at the city should show.</summary>
+        public float StartTime { get; set; } = 0.38f;
+
         public float NormalizedTime { get; private set; }
+
+        public WorldClock()
+        {
+            NormalizedTime = StartTime;
+        }
         public float DeltaTime { get; private set; }
 
         public void Tick(float dt)
