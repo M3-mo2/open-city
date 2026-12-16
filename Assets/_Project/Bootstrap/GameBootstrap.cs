@@ -190,6 +190,30 @@ namespace OpenCity.Bootstrap
         }
 
         /// <summary>Player root stays active while driving, so the rig can always read [E]; the character lives on a child that gets parked.</summary>
+        /// <summary>
+        /// Paints a placeholder primitive with a material that is actually in the build. A primitive left alone
+        /// renders with the engine default, which is the magenta "missing material" look in a stripped player.
+        /// </summary>
+        static Material PickPalette(Material[] palette, int index)
+        {
+            if (palette == null || palette.Length == 0) return null;
+            return palette[Mathf.Clamp(index, 0, palette.Length - 1)];
+        }
+
+        void ApplyPlaceholderMaterial(GameObject target, int paletteIndex)
+        {
+            if (target == null || m_CityLayout == null) return;
+            Material[] palette = m_CityLayout.palette;
+            if (palette == null || palette.Length == 0) return;
+
+            int index = Mathf.Clamp(paletteIndex, 0, palette.Length - 1);
+            Material material = palette[index];
+            if (material == null) return;
+
+            var renderer = target.GetComponent<MeshRenderer>();
+            if (renderer != null) renderer.sharedMaterial = material;
+        }
+
         Transform CreatePlayer(Vector3 spawn, Camera walkCamera, out CharacterMotor motor, out CharacterController controller, out Transform characterRoot)
         {
             var root = new GameObject("Player");
@@ -215,6 +239,7 @@ namespace OpenCity.Bootstrap
             visual.transform.localScale = new Vector3(0.7f, 0.9f, 0.7f);
             visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
             Object.Destroy(visual.GetComponent<Collider>());
+            ApplyPlaceholderMaterial(visual, 0);
 
             character.SetActive(true);
             characterRoot = character.transform;
@@ -243,6 +268,7 @@ namespace OpenCity.Bootstrap
             visual.transform.localScale = new Vector3(1.8f, 0.95f, 4.2f);
             visual.transform.localPosition = new Vector3(0f, 0.65f, 0f);
             Object.Destroy(visual.GetComponent<Collider>());
+            ApplyPlaceholderMaterial(visual, 2);
 
             var anchors = new Transform[VehicleController.WheelCount];
             for (int i = 0; i < anchors.Length; i++)
@@ -289,6 +315,14 @@ namespace OpenCity.Bootstrap
 
             CityLayout layout = ProceduralCity.Generate(centreCell, m_Seed, m_CityLayout);
             var view = go.AddComponent<TrafficView>();
+            if (m_CityLayout != null)
+            {
+                // Materials that ship inside the build; Shader.Find cannot resurrect a stripped URP shader.
+                view.CarMaterial = PickPalette(m_CityLayout.palette, 2);
+                view.PedestrianMaterial = m_CityLayout.propMaterials != null && m_CityLayout.propMaterials.Length > 0
+                    ? m_CityLayout.propMaterials[0]
+                    : PickPalette(m_CityLayout.palette, 4);
+            }
             SerializedBinder.TrySet(view, "m_CarCount", m_CarCount);
             SerializedBinder.TrySet(view, "m_PedestrianCount", m_PedestrianCount);
             Vector3 origin = new Vector3(centreCell.X * m_WorldConfig.chunkSize, 0f, centreCell.Z * m_WorldConfig.chunkSize);

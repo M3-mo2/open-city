@@ -34,6 +34,13 @@ namespace OpenCity.Bootstrap
         float[] m_PedPhase;
         float m_CellSize;
 
+        /// <summary>Material shipped in the build for cars; a runtime Shader.Find inside a WebGL player returns
+        /// null once the shader is stripped, which is what turned every actor magenta.</summary>
+        public Material CarMaterial;
+
+        /// <summary>Material shipped in the build for pedestrians; see <see cref="CarMaterial"/>.</summary>
+        public Material PedestrianMaterial;
+
         /// <summary>Vehicles currently animated; the HUD reports this instead of guessing from the config.</summary>
         public int CarCount => m_Cars != null ? m_Cars.Length : 0;
 
@@ -49,15 +56,19 @@ namespace OpenCity.Bootstrap
 
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
-            if (shader == null)
+            if (shader == null && (CarMaterial == null || PedestrianMaterial == null))
             {
                 // Same stripped-shader build as CityBuilder: no material, so no actors and no per-actor throw.
                 CityBuilder.ReportMissingShader();
                 return;
             }
 
-            Material carMaterial = MakeMaterial(shader, "TrafficCar", new Color(0.72f, 0.26f, 0.20f));
-            Material pedMaterial = MakeMaterial(shader, "TrafficPedestrian", new Color(0.20f, 0.30f, 0.55f));
+            Material carMaterial = CarMaterial != null
+                ? CarMaterial
+                : MakeMaterial(shader, "TrafficCar", new Color(0.72f, 0.26f, 0.20f));
+            Material pedMaterial = PedestrianMaterial != null
+                ? PedestrianMaterial
+                : MakeMaterial(shader, "TrafficPedestrian", new Color(0.20f, 0.30f, 0.55f));
 
             m_Cars = new Transform[m_CarCount];
             m_CarFrom = new Vector3[m_CarCount];
