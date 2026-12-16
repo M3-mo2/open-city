@@ -71,7 +71,7 @@ namespace OpenCity.World
         /// <summary>Chunks currently built and activated.</summary>
         public int ResidentChunks => m_Built.Count;
 
-        /// <summary>True once a lit shader was found and the city materials exist; false in a shader-stripped player.</summary>
+        /// <summary>True once the city has materials: either the config's material assets or a resolved shader; false in a shader-stripped player.</summary>
         public bool MaterialsReady => m_MaterialsReady;
 
         /// <summary>How often the shader-stripped error was logged in this process; the tests pin it at one.</summary>
@@ -126,9 +126,11 @@ namespace OpenCity.World
             m_Initialised = true;
         }
 
-        /// <summary>One runtime material per palette entry plus asphalt, pavement and prop colours; URP Lit with a Standard fallback.</summary>
+        /// <summary>One material per palette band plus asphalt, pavement and prop colours, taken from the config's material assets when it has them.</summary>
         void CreateMaterials()
         {
+            if (UseConfigMaterials()) return;
+
             Shader shader = ResolveLitShader();
             if (shader == null)
             {
@@ -145,8 +147,8 @@ namespace OpenCity.World
             m_BuildingMaterials = new Material[bandCount];
             for (int i = 0; i < bandCount; i++)
             {
-                Color colour = m_LayoutConfig.palette != null && i < m_LayoutConfig.palette.Length
-                    ? m_LayoutConfig.palette[i]
+                Color colour = m_LayoutConfig.paletteColors != null && i < m_LayoutConfig.paletteColors.Length
+                    ? m_LayoutConfig.paletteColors[i]
                     : Color.gray;
                 m_BuildingMaterials[i] = MakeMaterial(shader, "CityBand" + i, colour);
             }
@@ -159,6 +161,39 @@ namespace OpenCity.World
                 MakeMaterial(shader, "CityFoliage", new Color(0.22f, 0.40f, 0.20f)),
                 MakeMaterial(shader, "CityBench", new Color(0.42f, 0.28f, 0.18f))
             };
+        }
+
+        /// <summary>
+        /// Adopts the config's material assets when every slot it needs is filled. A material asset in the build drags
+        /// in exactly the shader variants it uses, which is what lets URP Lit/Unlit stay out of
+        /// GraphicsSettings.m_AlwaysIncludedShaders (those three entries cost 294,912 variants and hours of build time).
+        /// The assets are shared, so every chunk reuses the same Material instances and nothing is allocated per chunk.
+        /// </summary>
+        bool UseConfigMaterials()
+        {
+            CityLayoutConfig config = m_LayoutConfig;
+            if (config == null) return false;
+            if (!HasEveryMaterial(config.palette)) return false;
+            if (config.groundMaterial == null || config.pavementMaterial == null) return false;
+            if (!HasEveryMaterial(config.propMaterials)) return false;
+
+            m_BuildingMaterials = config.palette;
+            m_GroundMaterial = config.groundMaterial;
+            m_PavementMaterial = config.pavementMaterial;
+            m_PropMaterials = config.propMaterials;
+            m_MaterialsReady = true;
+            return true;
+        }
+
+        static bool HasEveryMaterial(Material[] materials)
+        {
+            if (materials == null || materials.Length == 0) return false;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] == null) return false;
+            }
+
+            return true;
         }
 
         /// <summary>URP Lit, then URP Unlit, then the built-in Standard shader; null when the player carries none of them.</summary>
@@ -406,7 +441,8 @@ namespace OpenCity.World
                 Mesh mesh = CityMeshFactory.Create(m_Vertices, m_Normals, m_Triangles, m_UVs, "CityPropMesh" + kind);
                 if (mesh == null) continue;
                 m_BandMeshes.Add(mesh);
-                materials.Add(m_PropMaterials[kind]);
+                // A config may ship fewer prop materials than kinds; the last one covers the rest instead of indexing past the array.
+                materials.Add(m_PropMaterials[Mathf.Min(kind, m_PropMaterials.Length - 1)]);
             }
 
             if (m_BandMeshes.Count == 0) return;

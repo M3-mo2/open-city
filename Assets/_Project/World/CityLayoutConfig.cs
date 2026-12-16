@@ -64,8 +64,8 @@ namespace OpenCity.World
         [Min(4f)] public float arterialSpeedLimit = 19.4f;
 
         [Header("Palette")]
-        [Tooltip("4-6 URP Lit colours; the builder creates one material per entry and tints whole buildings by height band.")]
-        public Color[] palette =
+        [Tooltip("One colour per height band, used when no material asset is assigned below.")]
+        public Color[] paletteColors =
         {
             new Color(0.62f, 0.58f, 0.52f),
             new Color(0.48f, 0.50f, 0.54f),
@@ -73,6 +73,22 @@ namespace OpenCity.World
             new Color(0.55f, 0.45f, 0.38f),
             new Color(0.30f, 0.34f, 0.40f)
         };
+
+        [Header("Materials")]
+        [Tooltip("One URP material per palette colour, in band order (Assets/_Project/World/Config/Palette). " +
+                 "A material in the build carries only the shader variants it needs, so a player that ships these " +
+                 "needs nothing in GraphicsSettings.m_AlwaysIncludedShaders; empty falls back to Shader.Find.")]
+        public Material[] palette;
+
+        [Tooltip("Ground slab material; empty falls back to a runtime URP Lit material.")]
+        public Material groundMaterial;
+
+        [Tooltip("Pavement strip material; empty falls back to a runtime URP Lit material.")]
+        public Material pavementMaterial;
+
+        [Tooltip("Prop materials in PropKind order: street light, tree, bench. Shorter lists reuse the last entry; " +
+                 "empty falls back to runtime URP Lit materials.")]
+        public Material[] propMaterials;
 
         [Header("LOD Triangle Targets")]
         [Tooltip("Triangles in a full-detail cell; matches WorldConfig.lod0Triangles.")]
@@ -85,7 +101,7 @@ namespace OpenCity.World
         [Min(0)] public int lod2Triangles = 2100;
 
         /// <summary>Number of palette entries the builder may create materials for.</summary>
-        public int PaletteSize => palette != null ? palette.Length : 0;
+        public int PaletteSize => paletteColors != null ? paletteColors.Length : 0;
 
         void OnValidate()
         {
@@ -102,9 +118,9 @@ namespace OpenCity.World
             propSpacing = Mathf.Max(6f, propSpacing);
             lod1Triangles = Mathf.Max(lod2Triangles, lod1Triangles);
             lod0Triangles = Mathf.Max(lod1Triangles, lod0Triangles);
-            if (palette == null || palette.Length == 0)
+            if (paletteColors == null || paletteColors.Length == 0)
             {
-                palette = new[] { new Color(0.62f, 0.58f, 0.52f) };
+                paletteColors = new[] { new Color(0.62f, 0.58f, 0.52f) };
             }
         }
     }

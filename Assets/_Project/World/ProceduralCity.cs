@@ -433,7 +433,7 @@ namespace OpenCity.World
                 height = Mathf.Round(height * 2f) * 0.5f;
                 height = Mathf.Max(config.minBuildingHeight, height);
 
-                layout.AddBuilding(new CityBuilding(footprint, height, BandFor(height, config.maxBuildingHeight, config.palette != null ? config.palette.Length : 1)));
+                layout.AddBuilding(new CityBuilding(footprint, height, BandFor(height, config.maxBuildingHeight, config.paletteColors != null ? config.paletteColors.Length : 1)));
             }
         }
 
