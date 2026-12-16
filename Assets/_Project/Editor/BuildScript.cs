@@ -15,6 +15,18 @@ namespace OpenCity.Editor
         const string ScenePath = "Assets/_Project/Scenes/Dev.unity";
         const string OutputDir = "build/WebGL/WebGL";
 
+        /// <summary>
+        /// Runs when the project loads, before any player is compiled. Doing this inside BuildWebGL made the
+        /// player and the editor disagree on ENABLE_INPUT_SYSTEM, which fails with "script class layout is
+        /// incompatible between the editor and the player" because PlayerRig has conditionally serialized fields.
+        /// </summary>
+        [InitializeOnLoadMethod]
+        static void EnsureInputSystemOnLoad()
+        {
+            if (!UnityEditorInternal.InternalEditorUtility.inBatchMode) return;
+            EnableInputSystem();
+        }
+
         /// <summary>Sets Active Input Handling to "Both" through Unity's serialized object: a hand-written
         /// ProjectSettings.asset is rejected (activeInputHandler: -1) and a missing key leaves the Input System
         /// backend off, which silently kills the car's throttle in the browser.</summary>
@@ -43,7 +55,6 @@ namespace OpenCity.Editor
 
         public static void BuildWebGL()
         {
-            EnableInputSystem();
 
             // Disabled on purpose: a pre-compressed .br body loses its Content-Encoding when it passes through
             // an edge/CDN, so the browser gets brotli bytes it never asked to decode and Unity dies before
