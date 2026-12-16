@@ -104,6 +104,12 @@ namespace OpenCity.Bootstrap
                 " chunks=", m_City != null ? m_City.ResidentChunks : -1,
                 " cam=(", p.x.ToString("F1"), ",", p.y.ToString("F1"), ",", p.z.ToString("F1"), ")",
                 " look=", cam != null ? cam.transform.forward.y.ToString("F2") : "n/a",
+                " rend=", FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length,
+                " sunI=", m_Sun != null ? m_Sun.intensity.ToString("F2") : "null",
+                " sunE=", m_Sun != null ? m_Sun.transform.eulerAngles.x.ToString("F0") : "-",
+                " fog=", RenderSettings.fogDensity.ToString("F5"),
+                " amb=", RenderSettings.ambientIntensity.ToString("F2"),
+                " sky=", RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "null",
                 " tier=", QualityPreference.Resolve()));
         }
 
