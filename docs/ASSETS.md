@@ -60,7 +60,7 @@ node tools/fetch-assets.mjs --list          # print the manifest
 | Optimize Mesh / Weld Vertices | on | fewer vertices, same silhouette |
 | Generate Colliders | **off** | the builder owns collision: one `BoxCollider` per building, never a `MeshCollider` |
 | Normals | Import, Tangents: none | URP Lit with no normal map does not need tangents; saves 8 B/vertex |
-| Materials | Import via **Material Description → Use External Materials (Legacy)**, then assign the band material | keeps one material per band, so draw calls batch |
+| Materials | Material Creation Mode **None**; assign the band material on the prefab | keeps one material per band, so draw calls batch |
 | Pivot | base centre (edit the FBX pivot once, save the prefab) | the builder scales a module cube from the ground up |
 | LODs | `LOD0` full, `LOD1` ≈ 25 % tris, `LOD2` ≈ 5 %, cull by `WorldConfig` distances | see `docs/ART-BUDGET.md` |
 
