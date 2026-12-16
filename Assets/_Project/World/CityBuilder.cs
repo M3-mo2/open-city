@@ -16,6 +16,7 @@ namespace OpenCity.World
             public GameObject Root;
             public ChunkMeshLedger Ledger;
             public CityLayout Layout;
+            public int Facades;
         }
 
         [Tooltip("Streaming config; the same asset WorldConfig uses. Empty means runtime defaults.")]
@@ -23,6 +24,9 @@ namespace OpenCity.World
 
         [Tooltip("City look and density; empty means runtime defaults.")]
         [SerializeField] CityLayoutConfig m_LayoutConfig;
+
+        [Tooltip("Optional modular façade art. Empty, switched off, or a band with no prefabs keeps the procedural boxes.")]
+        [SerializeField] ModularFacadePalette m_FacadePalette;
 
         [Tooltip("Transform the residency set is centred on; the bootstrap binds the player here.")]
         [SerializeField] Transform m_Focus;
@@ -61,9 +65,23 @@ namespace OpenCity.World
         bool m_Initialised;
         bool m_MaterialsReady;
         int m_LiveMeshes;
+        int m_LiveFacades;
 
         /// <summary>Generated meshes currently held by resident chunks; drops back to 0 when the last chunk unloads.</summary>
         public int LiveMeshCount => m_LiveMeshes;
+
+        /// <summary>Façade prefab instances currently under resident chunks; 0 whenever the palette is off, empty or unset.</summary>
+        public int LiveFacadeInstances => m_LiveFacades;
+
+        /// <summary>The optional façade palette; assigning null is how a build reverts to greybox boxes.</summary>
+        public ModularFacadePalette FacadePalette
+        {
+            get => m_FacadePalette;
+            set => m_FacadePalette = value;
+        }
+
+        /// <summary>True when this builder would swap boxes for façades on at least one band.</summary>
+        public bool UsingModularFacades => ModularFacadePalette.IsActive(m_FacadePalette) && m_FacadePalette.HasAnyPrefabs;
 
         /// <summary>Process-wide generated mesh count, for the HUD and the unload test.</summary>
         public static int TotalLiveMeshes => ChunkMeshLedger.TotalLiveMeshes;
@@ -97,6 +115,14 @@ namespace OpenCity.World
             Initialise();
         }
 
+        /// <summary>Same wiring, with the optional façade palette; an empty palette keeps today's boxes.</summary>
+        public void Bind(WorldConfig worldConfig, CityLayoutConfig layoutConfig, ModularFacadePalette facadePalette,
+            Transform focus, int seed)
+        {
+            if (facadePalette != null) m_FacadePalette = facadePalette;
+            Bind(worldConfig, layoutConfig, focus, seed);
+        }
+
         /// <summary>Moves the streaming centre without a rebind.</summary>
         public void SetFocus(Transform focus) => m_Focus = focus;
 
@@ -122,6 +148,8 @@ namespace OpenCity.World
             m_Grid = m_WorldConfig.BuildGrid();
             m_Director = new StreamingDirector(m_WorldConfig);
             m_UnitCube = CityMeshFactory.BuildUnitCube();
+            // The asphalt shader paints its lane markings from world position, so it needs the grid this config defines.
+            CityLook.PublishRoadGrid(m_LayoutConfig);
             CreateMaterials();
             m_Initialised = true;
         }
@@ -286,12 +314,13 @@ namespace OpenCity.World
             m_Built[coord.Id] = built;
 
             BuildGround(layout, root.transform);
-            BuildBuildings(layout, root.transform, ledger);
+            built.Facades = BuildBuildings(layout, root.transform, ledger);
             BuildPavements(layout, root.transform, ledger);
             BuildProps(layout, root.transform, ledger);
             BuildColliders(layout, root.transform);
 
             m_LiveMeshes += ledger.Count;
+            m_LiveFacades += built.Facades;
             return root;
         }
 
@@ -301,6 +330,7 @@ namespace OpenCity.World
             if (!m_Built.TryGetValue(coord.Id, out BuiltChunk built)) return false;
             m_Built.Remove(coord.Id);
             m_LiveMeshes -= built.Ledger.Count;
+            m_LiveFacades -= built.Facades;
             built.Ledger.ReleaseAll();
             if (built.Root != null) ChunkMeshLedger.DestroyNow(built.Root);
             return true;
@@ -317,6 +347,7 @@ namespace OpenCity.World
 
             m_Built.Clear();
             m_LiveMeshes = 0;
+            m_LiveFacades = 0;
             m_Desired.Clear();
             m_HasFocus = false;
         }
@@ -335,14 +366,23 @@ namespace OpenCity.World
             collider.center = Vector3.zero;
         }
 
-        void BuildBuildings(CityLayout layout, Transform parent, ChunkMeshLedger ledger)
+        /// <summary>
+        /// One combined mesh for the bands that have no art, plus one prefab instance per building for the bands that do. The
+        /// returned count is the number of façade instances created, so an unload can put the ledger back where it started.
+        /// </summary>
+        int BuildBuildings(CityLayout layout, Transform parent, ChunkMeshLedger ledger)
         {
             var materials = new List<Material>(4);
             m_BandMeshes.Clear();
             materials.Clear();
 
+            int facades = 0;
+            Transform facadeRoot = null;
+
             for (int band = 0; band < m_BuildingMaterials.Length; band++)
             {
+                if (TryBuildFacadeBand(layout, parent, band, ref facadeRoot, ref facades)) continue;
+
                 ClearBuffers();
                 for (int i = 0; i < layout.BuildingCount; i++)
                 {
@@ -359,20 +399,80 @@ namespace OpenCity.World
                 materials.Add(m_BuildingMaterials[band]);
             }
 
-            if (m_BandMeshes.Count == 0) return;
-
-            Mesh combined = CityMeshFactory.CombineBands(m_BandMeshes, "CityBuildings");
-            for (int i = 0; i < m_BandMeshes.Count; i++)
+            if (m_BandMeshes.Count > 0)
             {
-                if (m_BandMeshes[i] != combined) ChunkMeshLedger.DestroyNow(m_BandMeshes[i]);
+                Mesh combined = CityMeshFactory.CombineBands(m_BandMeshes, "CityBuildings");
+                for (int i = 0; i < m_BandMeshes.Count; i++)
+                {
+                    if (m_BandMeshes[i] != combined) ChunkMeshLedger.DestroyNow(m_BandMeshes[i]);
+                }
+
+                m_BandMeshes.Clear();
+                ledger.Track(combined);
+
+                var buildings = new GameObject("Buildings");
+                buildings.transform.SetParent(parent, false);
+                AddRenderer(buildings, combined, materials.ToArray());
+            }
+            else
+            {
+                m_BandMeshes.Clear();
             }
 
-            m_BandMeshes.Clear();
-            ledger.Track(combined);
+            return facades;
+        }
 
-            var buildings = new GameObject("Buildings");
-            buildings.transform.SetParent(parent, false);
-            AddRenderer(buildings, combined, materials.ToArray());
+        /// <summary>
+        /// Instantiates one façade prefab per building of <paramref name="band"/> when the palette is on and that band has art.
+        /// Returns false — and leaves the band to the box path — when the switch is off, the palette is null, or the band is empty,
+        /// which is what keeps a build with no downloaded art identical to the greybox.
+        /// </summary>
+        bool TryBuildFacadeBand(CityLayout layout, Transform parent, int band, ref Transform facadeRoot, ref int facades)
+        {
+            if (!ModularFacadePalette.IsActive(m_FacadePalette)) return false;
+
+            int prefabCount = m_FacadePalette.PrefabCount(band);
+            if (prefabCount == 0) return false;
+
+            int inBand = 0;
+            for (int i = 0; i < layout.BuildingCount; i++)
+            {
+                if (layout.Buildings[i].MaterialIndex == band) inBand++;
+            }
+
+            if (inBand == 0) return false;
+
+            if (facadeRoot == null)
+            {
+                var root = new GameObject("Facades");
+                root.transform.SetParent(parent, false);
+                facadeRoot = root.transform;
+            }
+
+            // The index within the band is the deterministic salt: the same seed always picks the same variant per lot.
+            int salt = 0;
+            int spawned = 0;
+            for (int i = 0; i < layout.BuildingCount; i++)
+            {
+                CityBuilding building = layout.Buildings[i];
+                if (building.MaterialIndex != band) continue;
+
+                GameObject prefab = m_FacadePalette.PrefabFor(band, salt++);
+                if (prefab == null) continue;
+
+                GameObject instance = UnityEngine.Object.Instantiate(prefab, facadeRoot, false);
+                if (instance == null) continue;
+
+                Transform t = instance.transform;
+                t.localPosition = new Vector3(building.CenterX, 0f, building.CenterZ);
+                t.localRotation = Quaternion.identity;
+                t.localScale = m_FacadePalette.ScaleFor(building);
+                instance.name = "Facade_" + band + "_" + salt;
+                spawned++;
+                facades++;
+            }
+
+            return spawned > 0;
         }
 
         /// <summary>Four non-overlapping pavement strips per block, flat on the ground so the character never clips a curb.</summary>

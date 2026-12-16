@@ -1,4 +1,69 @@
 {
-  "$comment": "Every third-party file we ship is pinned here: url + sha256 + license. Fetched by tools/fetch-assets.sh, never committed.",
-  "assets": []
+  "$comment": "Every third-party file the city ships is pinned here: landing page, direct download, sha256, licence. Fetched by tools/fetch-assets.mjs into Assets/ThirdParty (gitignored), never committed. A pack may only be listed after it was actually downloaded and hashed.",
+  "packs": "Kenney (CC0) and Poly Haven (CC0) are fetched here. Quaternius is CC0 too but distributes through itch.io/Google Drive, which this build box cannot reach; see docs/ASSETS.md before adding it.",
+  "assets": [
+    {
+      "id": "kenney-city-kit-commercial",
+      "name": "Kenney City Kit (Commercial)",
+      "role": "facades",
+      "landing": "https://kenney.nl/assets/city-kit-commercial",
+      "url": "https://kenney.nl/download/6173736574732f636974792d6b69742d636f6d6d65726369616c/2a6ff4d6992f63a5f3336b62136a7c7d709ac33bb6bcf53631cb841948472ad0?expires=1797420962",
+      "urlNote": "Kenney mints signed links per request; this one expires at epoch 1797420962. The resolve recipe below re-mints it, so the entry stays reproducible after expiry.",
+      "resolve": { "kind": "kenney", "path": "assets/city-kit-commercial" },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://kenney.nl/assets/city-kit-commercial",
+      "licenseText": "License.txt inside the archive: 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/ ; landing page meta: 'Download this package (50 assets) for free, CC0 licensed!'",
+      "sha256": "f8b09b081c2bb88bcc126e2dec1cb40fd0dad7e7e591b6c26aaefe96fb35276b",
+      "bytes": 4096974,
+      "dest": "Assets/ThirdParty/kenney-city-kit-commercial",
+      "archive": "zip"
+    },
+    {
+      "id": "kenney-city-kit-suburban",
+      "name": "Kenney City Kit (Suburban)",
+      "role": "facades",
+      "landing": "https://kenney.nl/assets/city-kit-suburban",
+      "url": "https://kenney.nl/download/6173736574732f636974792d6b69742d737562757262616e/693422492a9fe5763c6179193f7f9e192d2bf0ab8489b878060e6706bd873e38?expires=1797420962",
+      "urlNote": "Signed link minted from the resolve recipe; expires at epoch 1797420962 and is re-minted by tools/fetch-assets.mjs.",
+      "resolve": { "kind": "kenney", "path": "assets/city-kit-suburban" },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://kenney.nl/assets/city-kit-suburban",
+      "licenseText": "License.txt inside the archive: 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "5869c35cf30b1c87bdb2d197b6d325eebadd2ef08ea27f04797e8e08d77a9a39",
+      "bytes": 3038740,
+      "dest": "Assets/ThirdParty/kenney-city-kit-suburban",
+      "archive": "zip"
+    },
+    {
+      "id": "kenney-car-kit",
+      "name": "Kenney Car Kit",
+      "role": "vehicles",
+      "landing": "https://kenney.nl/assets/car-kit",
+      "url": "https://kenney.nl/download/6173736574732f6361722d6b6974/4d942283d2d876a701c7d1d765e6d7e5e327e6e0a120190dc4508ced97877dda?expires=1797420962",
+      "urlNote": "Signed link minted from the resolve recipe; expires at epoch 1797420962 and is re-minted by tools/fetch-assets.mjs.",
+      "resolve": { "kind": "kenney", "path": "assets/car-kit" },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://kenney.nl/assets/car-kit",
+      "licenseText": "License.txt inside the archive: 'License: (Creative Commons Zero, CC0)' + https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "fac7dacac5c7874348cf19729af3ef205f3d366493edaf0a827d93f4fdf3d0c4",
+      "bytes": 4814237,
+      "dest": "Assets/ThirdParty/kenney-car-kit",
+      "archive": "zip"
+    },
+    {
+      "id": "polyhaven-kloofendal-1k",
+      "name": "Poly Haven kloofendal_48d_partly_cloudy (1k HDR)",
+      "role": "skybox",
+      "landing": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy",
+      "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_1k.hdr",
+      "resolve": { "kind": "direct" },
+      "license": "CC0-1.0",
+      "licenseUrl": "https://polyhaven.com/license",
+      "licenseText": "Poly Haven licence page: 'CC0 means absolute freedom.' Asset page lists Licence: CC0. https://creativecommons.org/publicdomain/zero/1.0/",
+      "sha256": "5477b7dbb2aea4a6947cb36b96339c119f90bf36a03b039af3254b5e6a22896d",
+      "bytes": 1637206,
+      "dest": "Assets/ThirdParty/polyhaven-kloofendal-1k",
+      "archive": "none"
+    }
+  ]
 }
