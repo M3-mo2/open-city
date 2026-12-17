@@ -54,6 +54,9 @@ namespace OpenCity.Bootstrap
 
         WorldClock m_Clock;
         bool m_Probe;
+        bool m_NoPost;
+        bool m_NoAtmosphere;
+        bool m_NoArt;
         float m_ProbeTimer;
 
         CityBuilder m_City;
@@ -114,7 +117,8 @@ namespace OpenCity.Bootstrap
                 " clear=", cam != null ? cam.clearFlags.ToString() : "-",
                 " near=", NearestRendererDistance(p).ToString("F1"),
                 " within50=", CountRenderersWithin(p, 50f),
-                " tier=", QualityPreference.Resolve()));
+                " tier=", QualityPreference.Resolve(),
+                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart" : "")));
         }
 
         /// <summary>What the camera is actually aimed at, so "uniform frame" can be told apart from "nothing in
@@ -157,7 +161,11 @@ namespace OpenCity.Bootstrap
         bool TryBoot(out string reason)
         {
             reason = null;
-            m_Probe = System.Uri.UnescapeDataString(Application.absoluteURL ?? string.Empty).Contains("debug=1");
+            string url = System.Uri.UnescapeDataString(Application.absoluteURL ?? string.Empty);
+            m_Probe = url.Contains("debug=1");
+            m_NoPost = url.Contains("nopost=1");
+            m_NoAtmosphere = url.Contains("noatm=1");
+            m_NoArt = url.Contains("noart=1");
 
             if (m_WorldConfig == null)
             {
@@ -198,12 +206,15 @@ namespace OpenCity.Bootstrap
             dayCycle.Bind(m_Clock);
 
             // Air and sky follow the same clock as the sun, so fog, sky gradient and light cannot disagree.
-            var atmosphere = m_Sun.GetComponent<AtmosphereController>();
-            if (atmosphere == null) atmosphere = m_Sun.gameObject.AddComponent<AtmosphereController>();
-            atmosphere.Bind(dayCycle, m_SkyMaterial != null ? m_SkyMaterial : RenderSettings.skybox, m_Sun);
+            if (!m_NoAtmosphere)
+            {
+                var atmosphere = m_Sun.GetComponent<AtmosphereController>();
+                if (atmosphere == null) atmosphere = m_Sun.gameObject.AddComponent<AtmosphereController>();
+                atmosphere.Bind(dayCycle, m_SkyMaterial != null ? m_SkyMaterial : RenderSettings.skybox, m_Sun);
+            }
 
             // One global volume for the whole scene; created with a code-built profile when the scene ships none.
-            Volume volume = CameraLook.EnsureVolume();
+            Volume volume = m_NoPost ? null : CameraLook.EnsureVolume();
 
             // The quality tier owns every rendering and streaming budget from here on. It is applied before the first
             // chunk is built, so the residency ring, the shadow map and the texture mips the player gets are the tier's
@@ -219,7 +230,7 @@ namespace OpenCity.Bootstrap
             Camera chaseCamera = CreateChaseCamera();
 
             // One catalog for the whole boot: every Resources.Load happens here, once, and never again in a frame.
-            ArtCatalog art = ArtCatalog.Current;
+            ArtCatalog art = m_NoArt ? null : ArtCatalog.Current;
             m_FacadePalette = ModularFacadePalette.FromCatalog(m_FacadePalette, art);
 
             Transform playerRoot = CreatePlayer(spawn, walkCamera, art, out CharacterMotor motor, out CharacterController controller, out Transform characterRoot);
