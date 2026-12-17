@@ -15,8 +15,34 @@ namespace OpenCity.Editor
         const string ScenePath = "Assets/_Project/Scenes/Dev.unity";
         const string OutputDir = "build/WebGL/WebGL";
 
+        /// <summary>
+        /// Ships the art textures uncompressed. The source PNGs have no .meta of their own, so Unity imports them with
+        /// its default block compression, and a block format the client cannot decode samples as black - the whole city
+        /// then renders as a dark photograph of nothing while every light and every transform is correct. The atlas set
+        /// is small, so uncompressed costs a few megabytes at most and removes a whole class of "black art" reports.
+        /// </summary>
+        static void MakeArtTexturesReadable()
+        {
+            string[] folders = { "Assets/Resources/OpenCity/Textures" };
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", folders);
+            int changed = 0;
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) continue;
+                if (importer.textureCompression == TextureImporterCompression.Uncompressed) continue;
+
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+                changed++;
+            }
+
+            Debug.Log("[BuildScript] art textures uncompressed: " + changed + " of " + guids.Length);
+        }
+
         public static void BuildWebGL()
         {
+            MakeArtTexturesReadable();
 
             // Brotli, pre-compressed at build time. The host is Zerops, which serves the files exactly as given, so a
             // .br body is delivered with Content-Encoding: br and the browser decompresses it — the deploy must send
