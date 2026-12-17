@@ -118,7 +118,28 @@ namespace OpenCity.Bootstrap
                 " near=", NearestRendererDistance(p).ToString("F1"),
                 " within50=", CountRenderersWithin(p, 50f),
                 " tier=", QualityPreference.Resolve(),
-                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart" : "")));
+                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart" : ""),
+                " cams=", DescribeCameras()));
+        }
+
+        /// <summary>Every camera that could be drawing: a second enabled camera with a higher depth clears the
+        /// frame on top of the first one, which looks exactly like "nothing is being rendered".</summary>
+        static string DescribeCameras()
+        {
+            Camera[] all = Camera.allCameras;
+            var sb = new System.Text.StringBuilder();
+            sb.Append(all.Length).Append('[');
+            for (int i = 0; i < all.Length; i++)
+            {
+                Camera c = all[i];
+                sb.Append(c.name).Append(':').Append(c.depth.ToString("F0"))
+                  .Append(c.enabled ? "on" : "off").Append('@')
+                  .Append(c.transform.position.x.ToString("F0")).Append(',')
+                  .Append(c.transform.position.z.ToString("F0"));
+                if (i < all.Length - 1) sb.Append(' ');
+            }
+
+            return sb.Append(']').ToString();
         }
 
         /// <summary>What the camera is actually aimed at, so "uniform frame" can be told apart from "nothing in
