@@ -412,7 +412,9 @@ namespace OpenCity.World
             GameObject[] props = LoadModels(root + PropsFolder, Vector3.zero, false);
             for (int i = 0; i < props.Length; i++)
             {
-                if (props[i] != null) m_PropLookup[props[i].name] = props[i];
+                if (props[i] == null) continue;
+                NormalizeProp(props[i]);
+                m_PropLookup[props[i].name] = props[i];
             }
 
             LoadTextures(root + TexturesFolder);
@@ -574,6 +576,45 @@ namespace OpenCity.World
             t.localScale = new Vector3(sx, sy, sz);
             t.localPosition = new Vector3(-bounds.center.x * sx, -bounds.min.y * sy, -bounds.center.z * sz);
             return root;
+        }
+
+        /// <summary>
+        /// Props are kept at their authored size, but a kit authored in centimetres arrives two hundred metres wide and
+        /// a single bench then swallows the camera - which reads as "the game renders nothing". Anything outside a
+        /// plausible street-furniture range is rescaled to a sane height instead of being trusted blindly.
+        /// </summary>
+        static void NormalizeProp(GameObject prop)
+        {
+            Bounds bounds = Measure(prop);
+            Vector3 size = bounds.size;
+            float tallest = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
+            if (tallest >= 0.05f && tallest <= 15f) return;
+
+            Transform fit = prop.transform.Find(prop.name + "_fit");
+            if (fit == null) return;
+
+            float target = PropHeight(prop.name);
+            float factor = target / Mathf.Max(1e-4f, size.y);
+            if (float.IsNaN(factor) || float.IsInfinity(factor) || factor <= 0f) return;
+
+            fit.localScale = new Vector3(factor, factor, factor);
+            fit.localPosition = new Vector3(-bounds.center.x * factor, -bounds.min.y * factor, -bounds.center.z * factor);
+            Debug.Log("[ArtCatalog] rescaled prop '" + prop.name + "' from " + tallest.ToString("F0") + " to " + target.ToString("F1") + " m");
+        }
+
+        /// <summary>Street furniture height in metres, by what the prop is; two metres when nothing matches.</summary>
+        static float PropHeight(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 2f;
+            string n = name.ToLowerInvariant();
+            if (n.Contains("lamp") || n.Contains("street_light") || n.Contains("traffic_light")) return 5f;
+            if (n.Contains("tree")) return 6f;
+            if (n.Contains("bench")) return 1f;
+            if (n.Contains("bin") || n.Contains("trash") || n.Contains("hydrant")) return 0.9f;
+            if (n.Contains("sign")) return 2.4f;
+            if (n.Contains("bush") || n.Contains("planter")) return 1.2f;
+            if (n.Contains("car") || n.Contains("truck") || n.Contains("bus")) return 2f;
+            return 2f;
         }
 
         static Bounds Measure(GameObject instance)
