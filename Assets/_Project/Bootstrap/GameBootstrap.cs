@@ -58,6 +58,7 @@ namespace OpenCity.Bootstrap
         bool m_NoAtmosphere;
         bool m_NoArt;
         bool m_NoQuality;
+        bool m_Bright;
         float m_ProbeTimer;
 
         CityBuilder m_City;
@@ -119,8 +120,26 @@ namespace OpenCity.Bootstrap
                 " near=", NearestRendererDistance(p).ToString("F1"),
                 " within50=", CountRenderersWithin(p, 50f),
                 " tier=", QualityPreference.Resolve(),
-                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart " : ""), (m_NoQuality ? "noquality" : ""),
+                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart " : ""), (m_NoQuality ? "noquality " : ""), (m_Bright ? "bright" : ""),
+                " sunc=", m_Sun != null ? ColorText(m_Sun.color) : "-",
+                " ambl=", ColorText(RenderSettings.ambientLight),
+                " zenith=", SkyColour("_ZenithColour", "_ZenithColor"),
+                " hz=", SkyColour("_HorizonColour", "_HorizonColor"),
                 " cams=", DescribeCameras()));
+        }
+
+        static string ColorText(Color c)
+        {
+            return c.r.ToString("F2") + "/" + c.g.ToString("F2") + "/" + c.b.ToString("F2");
+        }
+
+        static string SkyColour(string a, string b)
+        {
+            Material sky = RenderSettings.skybox;
+            if (sky == null) return "nosky";
+            if (sky.HasProperty(a)) return ColorText(sky.GetColor(a));
+            if (sky.HasProperty(b)) return ColorText(sky.GetColor(b));
+            return "?";
         }
 
         /// <summary>Every camera that could be drawing: a second enabled camera with a higher depth clears the
@@ -189,6 +208,7 @@ namespace OpenCity.Bootstrap
             m_NoAtmosphere = url.Contains("noatm=1");
             m_NoArt = url.Contains("noart=1");
             m_NoQuality = url.Contains("noquality=1");
+            m_Bright = url.Contains("bright=1");
 
             if (m_WorldConfig == null)
             {
@@ -234,6 +254,26 @@ namespace OpenCity.Bootstrap
                 var atmosphere = m_Sun.GetComponent<AtmosphereController>();
                 if (atmosphere == null) atmosphere = m_Sun.gameObject.AddComponent<AtmosphereController>();
                 atmosphere.Bind(dayCycle, m_SkyMaterial != null ? m_SkyMaterial : RenderSettings.skybox, m_Sun);
+            }
+
+            if (m_Bright)
+            {
+                // Ground truth for the colour pipeline: if the scene is still invisible with a white sun, flat ambient
+                // and a blue sky, the problem is not the palette - it is that nothing is being drawn at all.
+                m_Sun.color = Color.white;
+                m_Sun.intensity = 1.6f;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.62f);
+                RenderSettings.fog = false;
+                Material sky = RenderSettings.skybox;
+                if (sky != null)
+                {
+                    if (sky.HasProperty("_ZenithColour")) sky.SetColor("_ZenithColour", new Color(0.25f, 0.45f, 0.75f));
+                    if (sky.HasProperty("_HorizonColour")) sky.SetColor("_HorizonColour", new Color(0.70f, 0.80f, 0.92f));
+                    if (sky.HasProperty("_ZenithColor")) sky.SetColor("_ZenithColor", new Color(0.25f, 0.45f, 0.75f));
+                    if (sky.HasProperty("_HorizonColor")) sky.SetColor("_HorizonColor", new Color(0.70f, 0.80f, 0.92f));
+                    if (sky.HasProperty("_SunIntensity")) sky.SetFloat("_SunIntensity", 1.5f);
+                }
             }
 
             // One global volume for the whole scene; created with a code-built profile when the scene ships none.
