@@ -60,6 +60,7 @@ namespace OpenCity.Bootstrap
         bool m_NoQuality;
         bool m_Bright;
         float m_Eye;
+        bool m_NoShadow;
         float m_ProbeTimer;
 
         CityBuilder m_City;
@@ -100,6 +101,11 @@ namespace OpenCity.Bootstrap
         {
             if (m_Bright) EnforceBrightLighting();
             if (m_Eye > 0f) ApplyEye();
+            if (m_NoShadow)
+            {
+                QualitySettings.shadows = ShadowQuality.Disable;
+                if (m_Sun != null) m_Sun.shadows = LightShadows.None;
+            }
             if (!m_Probe) return;
             m_ProbeTimer -= Time.deltaTime;
             if (m_ProbeTimer > 0f) return;
@@ -124,6 +130,7 @@ namespace OpenCity.Bootstrap
                 " within50=", CountRenderersWithin(p, 50f),
                 " tier=", QualityPreference.Resolve(),
                 " eye=", m_Eye.ToString("F0"),
+                " shadow=", m_Sun != null ? m_Sun.shadows.ToString() : "-",
                 " tex=", ArtCatalog.ForcePlainMaterials ? "off" : "on",
                 " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart " : ""), (m_NoQuality ? "noquality " : ""), (m_Bright ? "bright " : ""), 
                 " sunc=", m_Sun != null ? ColorText(m_Sun.color) : "-",
@@ -270,6 +277,7 @@ namespace OpenCity.Bootstrap
             m_NoQuality = url.Contains("noquality=1");
             m_Bright = url.Contains("bright=1");
             m_Eye = ParseFloat(url, "eye=");
+            m_NoShadow = url.Contains("noshadow=1");
             ArtCatalog.ForcePlainMaterials = url.Contains("plainmat=1");
 
             if (m_WorldConfig == null)
