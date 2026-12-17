@@ -110,7 +110,35 @@ namespace OpenCity.Bootstrap
                 " fog=", RenderSettings.fogDensity.ToString("F5"),
                 " amb=", RenderSettings.ambientIntensity.ToString("F2"),
                 " sky=", RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "null",
+                " near=", NearestRendererDistance(p).ToString("F1"),
+                " within50=", CountRenderersWithin(p, 50f),
                 " tier=", QualityPreference.Resolve()));
+        }
+
+        /// <summary>Distance from a point to the closest renderer bounds; separates "nothing was built" from
+        /// "everything was built two kilometres away", which a flat screenshot cannot tell apart.</summary>
+        static float NearestRendererDistance(Vector3 point)
+        {
+            Renderer[] all = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            float best = float.MaxValue;
+            for (int i = 0; i < all.Length; i++)
+            {
+                float d = Vector3.Distance(point, all[i].bounds.center) - all[i].bounds.extents.magnitude;
+                if (d < best) best = d;
+            }
+            return best == float.MaxValue ? -1f : Mathf.Max(0f, best);
+        }
+
+        static int CountRenderersWithin(Vector3 point, float radius)
+        {
+            Renderer[] all = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            int n = 0;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if ((all[i].bounds.center - point).sqrMagnitude <= radius * radius) n++;
+            }
+
+            return n;
         }
 
         /// <summary>Builds the scene graph; returns false with a single human-readable reason when a required piece is missing.</summary>
