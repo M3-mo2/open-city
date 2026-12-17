@@ -284,7 +284,7 @@ namespace OpenCity.World
             // as dark as the bug it replaced. Bands get a fixed, plausible set of façade colours instead.
             Color surface = tint;
             if (ForcePlainMaterials) surface = new Color(0.62f, 0.62f, 0.62f);
-            else if (!UseFacadeAtlas && surface.grayscale < 0.35f) surface = BandSurface(band);
+            else if (!UseFacadeAtlas) surface = BandSurface(band);
             SetColour(material, surface);
             if (ForcePlainMaterials) return material;
 

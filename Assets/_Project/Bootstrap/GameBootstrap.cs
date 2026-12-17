@@ -218,7 +218,14 @@ namespace OpenCity.Bootstrap
             if (cam == null) return "-";
             Ray ray = new Ray(cam.transform.position, cam.transform.forward);
             if (!Physics.Raycast(ray, out RaycastHit hit, 200f)) return "miss";
-            return hit.collider != null ? hit.collider.name + "@" + hit.distance.ToString("F1") : "hit?";
+            if (hit.collider == null) return "hit?";
+            var rend = hit.collider.GetComponentInChildren<Renderer>();
+            Material mat = rend != null ? rend.sharedMaterial : null;
+            string desc = mat != null ? mat.shader.name + "/" + mat.name : "nomat";
+            Color baseColour = Color.white;
+            if (mat != null && mat.HasProperty("_BaseColor")) baseColour = mat.GetColor("_BaseColor");
+            return hit.collider.name + "@" + hit.distance.ToString("F1") + "(" + desc + ",bc=" +
+                   baseColour.r.ToString("F2") + "/" + baseColour.g.ToString("F2") + "/" + baseColour.b.ToString("F2") + ")";
         }
 
         /// <summary>Distance from a point to the closest renderer bounds; separates "nothing was built" from

@@ -42,7 +42,8 @@ namespace OpenCity.Editor
 
         public static void BuildWebGL()
         {
-            MakeArtTexturesReadable();
+            // Art textures are shipped with Unity's default import: uncompressing the atlas added roughly half an hour
+            // to every CI build and did not change the frame, so it is documented in docs/STATUS.md instead of enabled.
 
             // Brotli, pre-compressed at build time. The host is Zerops, which serves the files exactly as given, so a
             // .br body is delivered with Content-Encoding: br and the browser decompresses it — the deploy must send

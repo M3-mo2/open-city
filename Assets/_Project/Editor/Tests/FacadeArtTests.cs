@@ -24,6 +24,10 @@ namespace OpenCity.Editor.Tests
             ArtCatalog.ResetDiagnostics();
             ArtCatalog.ShaderResolver = Shader.Find;
 
+            // The atlas is off by default because multiplying it into this kit's UVs turned the live street black
+            // (24/255 with the atlas, 59/255 flat). These tests pin the binding contract that ?atlas=1 turns back on.
+            ArtCatalog.UseFacadeAtlas = true;
+
             m_Atlas = new Texture2D(4, 4) { name = "citykit_colormap_commercial" };
             m_Created.Add(m_Atlas);
 
@@ -44,6 +48,7 @@ namespace OpenCity.Editor.Tests
         {
             ArtCatalog.LoadAll = ArtCatalog.DefaultLoad;
             ArtCatalog.ShaderResolver = Shader.Find;
+            ArtCatalog.UseFacadeAtlas = false;
             ArtCatalog.Reset();
             ArtCatalog.ResetDiagnostics();
 
@@ -185,6 +190,10 @@ namespace OpenCity.Editor.Tests
             ArtCatalog.ResetDiagnostics();
             ArtCatalog.ShaderResolver = Shader.Find;
 
+            // The atlas is off by default because multiplying it into this kit's UVs turned the live street black
+            // (24/255 with the atlas, 59/255 flat). These tests pin the binding contract that ?atlas=1 turns back on.
+            ArtCatalog.UseFacadeAtlas = true;
+
             m_Atlas = new Texture2D(4, 4) { name = "citykit_colormap_commercial" };
             var library = new Dictionary<string, UnityEngine.Object[]>
             {
@@ -224,6 +233,7 @@ namespace OpenCity.Editor.Tests
         {
             ArtCatalog.LoadAll = ArtCatalog.DefaultLoad;
             ArtCatalog.ShaderResolver = Shader.Find;
+            ArtCatalog.UseFacadeAtlas = false;
             ArtCatalog.Reset();
             ArtCatalog.ResetDiagnostics();
 
