@@ -626,5 +626,33 @@ namespace OpenCity.Bootstrap
                 return telemetry;
             }
         }
+
+        /// <summary>Lifts the camera to ?eye= metres and tilts it down, so a scene that reads as flat from the pavement
+        /// can be inspected from above - an aerial frame says immediately whether the city exists.</summary>
+        void ApplyEye()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+
+            Vector3 position = cam.transform.position;
+            cam.transform.position = new Vector3(position.x, m_Eye, position.z);
+            Vector3 euler = cam.transform.eulerAngles;
+            cam.transform.rotation = Quaternion.Euler(38f, euler.y, 0f);
+        }
+
+        static float ParseFloat(string url, string key)
+        {
+            int index = url.IndexOf(key, System.StringComparison.Ordinal);
+            if (index < 0) return 0f;
+
+            int start = index + key.Length;
+            int end = start;
+            while (end < url.Length && (char.IsDigit(url[end]) || url[end] == '.' || url[end] == '-')) end++;
+            if (end <= start) return 0f;
+
+            float value;
+            return float.TryParse(url.Substring(start, end - start), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out value) ? value : 0f;
+        }
     }
 }
