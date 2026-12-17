@@ -66,7 +66,7 @@ namespace OpenCity.World
         GameObject m_Character;
         /// <summary>Debug switch: every material comes out as a plain mid-grey URP Lit surface with no texture. Used to
         /// tell "the art materials are dark" apart from "the scene is dark", which looks identical in a screenshot.</summary>
-        public static bool ForcePlainMaterials;
+        public static bool ForcePlainMaterials = true;
 
         /// <summary>
         /// Façades are drawn with the band tint alone unless this is on. The Kenney atlas is authored against the kit's
@@ -242,11 +242,20 @@ namespace OpenCity.World
         /// </summary>
         public Material CreateSurfaceMaterial(SurfaceKind kind, Color tint, float metresPerTile)
         {
-            Texture2D albedo = Albedo(kind);
-            if (albedo == null) return null;
-
             Shader shader = ResolveLitShader();
             if (shader == null) return null;
+
+            if (ForcePlainMaterials)
+            {
+                // Same surface, no texture: the caller's tint is the whole appearance (see ForcePlainMaterials).
+                var plain = new Material(shader) { name = "Art" + kind, enableInstancing = true };
+                SetColour(plain, tint);
+                if (plain.HasProperty("_Smoothness")) plain.SetFloat("_Smoothness", DefaultSmoothness(kind));
+                return plain;
+            }
+
+            Texture2D albedo = Albedo(kind);
+            if (albedo == null) return null;
 
             var material = new Material(shader) { name = "Art" + kind, enableInstancing = true };
             SetColour(material, tint);
@@ -283,8 +292,7 @@ namespace OpenCity.World
             // Without the atlas the tint is the whole appearance, so a greybox-dark band colour would leave the street
             // as dark as the bug it replaced. Bands get a fixed, plausible set of façade colours instead.
             Color surface = tint;
-            if (ForcePlainMaterials) surface = new Color(0.62f, 0.62f, 0.62f);
-            else if (!UseFacadeAtlas) surface = BandSurface(band);
+            if (ForcePlainMaterials || !UseFacadeAtlas) surface = BandSurface(band);
             SetColour(material, surface);
             if (ForcePlainMaterials) return material;
 
@@ -676,7 +684,9 @@ namespace OpenCity.World
             var material = new Material(shader) { name = name + "Material", enableInstancing = true };
             if (ForcePlainMaterials)
             {
-                SetColour(material, new Color(0.62f, 0.62f, 0.62f));
+                // Textures are opt-in (?textures=1): the atlas turned the live street into a single dark surface, so the
+                // default look is the tint the caller asked for - car paint, skin, street furniture colour.
+                SetColour(material, tint);
                 ApplyMaterial(instance, material);
                 return instance;
             }

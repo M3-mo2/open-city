@@ -121,7 +121,8 @@ namespace OpenCity.Bootstrap
                 " near=", NearestRendererDistance(p).ToString("F1"),
                 " within50=", CountRenderersWithin(p, 50f),
                 " tier=", QualityPreference.Resolve(),
-                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart " : ""), (m_NoQuality ? "noquality " : ""), (m_Bright ? "bright " : ""), (ArtCatalog.ForcePlainMaterials ? "plainmat" : ""),
+                " tex=", ArtCatalog.ForcePlainMaterials ? "off" : "on",
+                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart " : ""), (m_NoQuality ? "noquality " : ""), (m_Bright ? "bright " : ""), 
                 " sunc=", m_Sun != null ? ColorText(m_Sun.color) : "-",
                 " ambl=", ColorText(RenderSettings.ambientLight),
                 " zenith=", SkyColour("_ZenithColour", "_ZenithColor"),
@@ -265,7 +266,9 @@ namespace OpenCity.Bootstrap
             m_NoArt = url.Contains("noart=1");
             m_NoQuality = url.Contains("noquality=1");
             m_Bright = url.Contains("bright=1");
-            ArtCatalog.ForcePlainMaterials = url.Contains("plainmat=1");
+            // Textures are opt-in: the atlas makes every surface sample near-black on the live build.
+            ArtCatalog.ForcePlainMaterials = !url.Contains("textures=1");
+            ArtCatalog.UseFacadeAtlas = url.Contains("atlas=1");
 
             if (m_WorldConfig == null)
             {
