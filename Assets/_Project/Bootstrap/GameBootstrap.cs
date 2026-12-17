@@ -125,7 +125,26 @@ namespace OpenCity.Bootstrap
                 " ambl=", ColorText(RenderSettings.ambientLight),
                 " zenith=", SkyColour("_ZenithColour", "_ZenithColor"),
                 " hz=", SkyColour("_HorizonColour", "_HorizonColor"),
+                " big=", DescribeLargest(),
                 " cams=", DescribeCameras()));
+        }
+
+        /// <summary>The three largest renderers by volume: an object that encloses the camera explains a frame that is
+        /// a single flat colour far better than any lighting value.</summary>
+        static string DescribeLargest()
+        {
+            Renderer[] all = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
+            System.Array.Sort(all, (a, b) => b.bounds.size.sqrMagnitude.CompareTo(a.bounds.size.sqrMagnitude));
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < all.Length && i < 3; i++)
+            {
+                Vector3 s2 = all[i].bounds.size;
+                sb.Append(all[i].name).Append('(').Append(s2.x.ToString("F1")).Append('x')
+                  .Append(s2.y.ToString("F1")).Append('x').Append(s2.z.ToString("F1")).Append(')');
+                if (i < 2 && i < all.Length - 1) sb.Append(' ');
+            }
+
+            return sb.Length == 0 ? "none" : sb.ToString();
         }
 
         static string ColorText(Color c)
