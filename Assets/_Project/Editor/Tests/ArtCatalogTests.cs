@@ -23,6 +23,8 @@ namespace OpenCity.Editor.Tests
         public void SetUp()
         {
             ArtCatalog.Reset();
+            // These fixtures pin the textured contract; production ships colour-only by default (?textures=1 opts in).
+            ArtCatalog.ForcePlainMaterials = false;
             ArtCatalog.ShaderResolver = Shader.Find;
             ArtCatalog.LoadAll = (path, type) => new UnityEngine.Object[0];
 
@@ -43,7 +45,11 @@ namespace OpenCity.Editor.Tests
         {
             CityBuilder.ShaderResolver = Shader.Find;
             ArtCatalog.Reset();
+            // These fixtures pin the textured contract; production ships colour-only by default (?textures=1 opts in).
+            ArtCatalog.ForcePlainMaterials = false;
             ArtCatalog.LoadAll = ArtCatalog.DefaultLoad;
+            ArtCatalog.ForcePlainMaterials = true;
+            ArtCatalog.UseFacadeAtlas = false;
             ArtCatalog.ShaderResolver = Shader.Find;
 
             Object.DestroyImmediate(m_City);
@@ -386,6 +392,8 @@ namespace OpenCity.Editor.Tests
             Assert.IsTrue(first.HasFacades);
 
             ArtCatalog.Reset();
+            // These fixtures pin the textured contract; production ships colour-only by default (?textures=1 opts in).
+            ArtCatalog.ForcePlainMaterials = false;
             ArtCatalog.LoadAll = (path, type) => new UnityEngine.Object[0];
             ArtCatalog rebuilt = ArtCatalog.Current;
 

@@ -21,6 +21,8 @@ namespace OpenCity.Editor.Tests
         public void SetUp()
         {
             ArtCatalog.Reset();
+            // These fixtures pin the textured contract; production ships colour-only by default (?textures=1 opts in).
+            ArtCatalog.ForcePlainMaterials = false;
             ArtCatalog.ResetDiagnostics();
             ArtCatalog.ShaderResolver = Shader.Find;
 
@@ -47,9 +49,13 @@ namespace OpenCity.Editor.Tests
         public void TearDown()
         {
             ArtCatalog.LoadAll = ArtCatalog.DefaultLoad;
+            ArtCatalog.ForcePlainMaterials = true;
+            ArtCatalog.UseFacadeAtlas = false;
             ArtCatalog.ShaderResolver = Shader.Find;
             ArtCatalog.UseFacadeAtlas = false;
             ArtCatalog.Reset();
+            // These fixtures pin the textured contract; production ships colour-only by default (?textures=1 opts in).
+            ArtCatalog.ForcePlainMaterials = false;
             ArtCatalog.ResetDiagnostics();
 
             for (int i = 0; i < m_Created.Count; i++)
@@ -187,6 +193,8 @@ namespace OpenCity.Editor.Tests
         public void SetUp()
         {
             ArtCatalog.Reset();
+            // These fixtures pin the textured contract; production ships colour-only by default (?textures=1 opts in).
+            ArtCatalog.ForcePlainMaterials = false;
             ArtCatalog.ResetDiagnostics();
             ArtCatalog.ShaderResolver = Shader.Find;
 
@@ -232,9 +240,13 @@ namespace OpenCity.Editor.Tests
         public void TearDown()
         {
             ArtCatalog.LoadAll = ArtCatalog.DefaultLoad;
+            ArtCatalog.ForcePlainMaterials = true;
+            ArtCatalog.UseFacadeAtlas = false;
             ArtCatalog.ShaderResolver = Shader.Find;
             ArtCatalog.UseFacadeAtlas = false;
             ArtCatalog.Reset();
+            // These fixtures pin the textured contract; production ships colour-only by default (?textures=1 opts in).
+            ArtCatalog.ForcePlainMaterials = false;
             ArtCatalog.ResetDiagnostics();
 
             Object.DestroyImmediate(m_City);
