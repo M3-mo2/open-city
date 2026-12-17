@@ -57,6 +57,7 @@ namespace OpenCity.Bootstrap
         bool m_NoPost;
         bool m_NoAtmosphere;
         bool m_NoArt;
+        bool m_NoQuality;
         float m_ProbeTimer;
 
         CityBuilder m_City;
@@ -118,7 +119,7 @@ namespace OpenCity.Bootstrap
                 " near=", NearestRendererDistance(p).ToString("F1"),
                 " within50=", CountRenderersWithin(p, 50f),
                 " tier=", QualityPreference.Resolve(),
-                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart" : ""),
+                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart " : ""), (m_NoQuality ? "noquality" : ""),
                 " cams=", DescribeCameras()));
         }
 
@@ -187,6 +188,7 @@ namespace OpenCity.Bootstrap
             m_NoPost = url.Contains("nopost=1");
             m_NoAtmosphere = url.Contains("noatm=1");
             m_NoArt = url.Contains("noart=1");
+            m_NoQuality = url.Contains("noquality=1");
 
             if (m_WorldConfig == null)
             {
@@ -241,7 +243,7 @@ namespace OpenCity.Bootstrap
             // chunk is built, so the residency ring, the shadow map and the texture mips the player gets are the tier's
             // and not the authored asset's - which is the whole point on a software renderer.
             m_Quality = new QualityApplier(UrpQualityTarget.Create(m_WorldConfig, volume), new PlayerPrefsQualityStore());
-            m_Quality.ApplyFromUrl(Application.absoluteURL);
+            if (!m_NoQuality) m_Quality.ApplyFromUrl(Application.absoluteURL);
             Services.Register<IQualityControl>(m_Quality);
 
             ChunkCoord centreCell = new ChunkCoord(m_WorldConfig.chunksPerAxis / 2, m_WorldConfig.chunksPerAxis / 2);
