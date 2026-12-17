@@ -110,9 +110,21 @@ namespace OpenCity.Bootstrap
                 " fog=", RenderSettings.fogDensity.ToString("F5"),
                 " amb=", RenderSettings.ambientIntensity.ToString("F2"),
                 " sky=", RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "null",
+                " hit=", RayProbe(cam),
+                " clear=", cam != null ? cam.clearFlags.ToString() : "-",
                 " near=", NearestRendererDistance(p).ToString("F1"),
                 " within50=", CountRenderersWithin(p, 50f),
                 " tier=", QualityPreference.Resolve()));
+        }
+
+        /// <summary>What the camera is actually aimed at, so "uniform frame" can be told apart from "nothing in
+        /// front of the lens".</summary>
+        static string RayProbe(Camera cam)
+        {
+            if (cam == null) return "-";
+            Ray ray = new Ray(cam.transform.position, cam.transform.forward);
+            if (!Physics.Raycast(ray, out RaycastHit hit, 200f)) return "miss";
+            return hit.collider != null ? hit.collider.name + "@" + hit.distance.ToString("F1") : "hit?";
         }
 
         /// <summary>Distance from a point to the closest renderer bounds; separates "nothing was built" from
