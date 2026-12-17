@@ -68,6 +68,14 @@ namespace OpenCity.World
         /// tell "the art materials are dark" apart from "the scene is dark", which looks identical in a screenshot.</summary>
         public static bool ForcePlainMaterials;
 
+        /// <summary>
+        /// Façades are drawn with the band tint alone unless this is on. The Kenney atlas is authored against the kit's
+        /// own UV layout, and multiplying it into every band turns the whole street into the same near-black surface -
+        /// measured on the live build: 24/255 with the atlas, 59/255 with flat materials, same geometry and lights.
+        /// Set with ?atlas=1 once the per-band UV mapping is verified.
+        /// </summary>
+        public static bool UseFacadeAtlas;
+
         Texture2D m_Colormap;
         AnimationClip m_Idle;
         AnimationClip m_Run;
@@ -196,6 +204,18 @@ namespace OpenCity.World
         /// </summary>
         public static readonly Color FacadeAtlasTint = new Color(0.96f, 0.95f, 0.92f);
 
+        /// <summary>Plausible façade colours, one per building band: stone, sand, slate, brick, plaster.</summary>
+        public static Color BandSurface(int band)
+        {
+            switch (band & 3)
+            {
+                case 0: return new Color(0.68f, 0.65f, 0.60f);
+                case 1: return new Color(0.76f, 0.70f, 0.58f);
+                case 2: return new Color(0.60f, 0.64f, 0.68f);
+                default: return new Color(0.70f, 0.56f, 0.48f);
+            }
+        }
+
         /// <summary>Band tint mixed 70% towards white, so a band keeps a hue without crushing the atlas.</summary>
         public static Color FacadeTint(Color bandColour)
         {
@@ -260,10 +280,15 @@ namespace OpenCity.World
             if (shader == null) return null;
 
             var material = new Material(shader) { name = "ArtBand" + band, enableInstancing = true };
-            SetColour(material, ForcePlainMaterials ? new Color(0.62f, 0.62f, 0.62f) : tint);
+            // Without the atlas the tint is the whole appearance, so a greybox-dark band colour would leave the street
+            // as dark as the bug it replaced. Bands get a fixed, plausible set of façade colours instead.
+            Color surface = tint;
+            if (ForcePlainMaterials) surface = new Color(0.62f, 0.62f, 0.62f);
+            else if (!UseFacadeAtlas && surface.grayscale < 0.35f) surface = BandSurface(band);
+            SetColour(material, surface);
             if (ForcePlainMaterials) return material;
 
-            if (m_Colormap != null)
+            if (UseFacadeAtlas && m_Colormap != null)
             {
                 // URP Lit and Standard name their albedo differently; bind both so the material is textured whichever
                 // of the three shaders the player shipped.
