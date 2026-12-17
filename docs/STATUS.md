@@ -31,6 +31,24 @@ hit=Character@4.1(Universal Render Pipeline/Lit/CharacterArtMaterial, bc=0.62/0.
 One camera, the sun up at 66° with a white-ish colour, a sane sky and fog, the city built around the
 spawn, the ray from the lens hitting the character 4.1 m ahead. The world is there.
 
+## Where the visual bug actually stands (2026-12-17, latest)
+
+With `?noshadow=1` the canvas renders live again (two captures eight seconds apart differ), which pins
+the freeze on the shadow pass under this box's software renderer. Live frames then read:
+
+| URL | luminance | colour buckets | what the frame is |
+|---|---|---|---|
+| `?noshadow=1&bright=1&eye=45` | 30.9 | 19 | **pure sky**, one blue field, no geometry |
+| `?noart=1` | 61.1 | 130 | a lit street: sky, buildings, road |
+| art build, shadows on | 30 | 20–27 | frozen first frame (invalid) |
+
+So the remaining defect is narrow: **with the asset catalogue in the scene, the opaque geometry is not
+drawn** — the camera is at the right place (probe), the ground renderer exists (`big=Ground`), the ray
+from the lens hits it, the sun and sky are correct, but nothing but the skybox reaches the frame. With
+the catalogue off, the same build draws the city. Next step is the material/renderer path the catalogue
+installs (`OpenCity/Facade`, `OpenCity/Asphalt`, per-instance URP Lit) — one material at a time, with
+`?noshadow=1&eye=45` as the capture setup.
+
 ## The frozen-frame finding (2026-12-17)
 
 The screenshot pipeline on this box cannot be trusted for the full-art scene: asking the camera to rise
