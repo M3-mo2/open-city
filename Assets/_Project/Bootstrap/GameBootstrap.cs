@@ -97,6 +97,7 @@ namespace OpenCity.Bootstrap
         /// </summary>
         void TickProbe()
         {
+            if (m_Bright) EnforceBrightLighting();
             if (!m_Probe) return;
             m_ProbeTimer -= Time.deltaTime;
             if (m_ProbeTimer > 0f) return;
@@ -120,7 +121,7 @@ namespace OpenCity.Bootstrap
                 " near=", NearestRendererDistance(p).ToString("F1"),
                 " within50=", CountRenderersWithin(p, 50f),
                 " tier=", QualityPreference.Resolve(),
-                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart " : ""), (m_NoQuality ? "noquality " : ""), (m_Bright ? "bright" : ""),
+                " flags=", (m_NoPost ? "nopost " : ""), (m_NoAtmosphere ? "noatm " : ""), (m_NoArt ? "noart " : ""), (m_NoQuality ? "noquality " : ""), (m_Bright ? "bright " : ""), (ArtCatalog.ForcePlainMaterials ? "plainmat" : ""),
                 " sunc=", m_Sun != null ? ColorText(m_Sun.color) : "-",
                 " ambl=", ColorText(RenderSettings.ambientLight),
                 " zenith=", SkyColour("_ZenithColour", "_ZenithColor"),
@@ -145,6 +146,35 @@ namespace OpenCity.Bootstrap
             }
 
             return sb.Length == 0 ? "none" : sb.ToString();
+        }
+
+        /// <summary>
+        /// Ground truth for the colour pipeline, re-asserted every frame because the atmosphere controller writes the
+        /// same values each tick. If the scene is still dark with an enabled white sun and flat bright ambient, the
+        /// fault is in the materials, not in the palette.
+        /// </summary>
+        void EnforceBrightLighting()
+        {
+            if (m_Sun != null)
+            {
+                m_Sun.enabled = true;
+                m_Sun.color = Color.white;
+                m_Sun.intensity = 1.6f;
+                m_Sun.shadows = LightShadows.None;
+                m_Sun.cullingMask = ~0;
+                RenderSettings.sun = m_Sun;
+            }
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.62f);
+            RenderSettings.fog = false;
+
+            Material sky = RenderSettings.skybox;
+            if (sky == null) return;
+            if (sky.HasProperty("_ZenithColour")) sky.SetColor("_ZenithColour", new Color(0.25f, 0.45f, 0.75f));
+            if (sky.HasProperty("_HorizonColour")) sky.SetColor("_HorizonColour", new Color(0.70f, 0.80f, 0.92f));
+            if (sky.HasProperty("_ZenithColor")) sky.SetColor("_ZenithColor", new Color(0.25f, 0.45f, 0.75f));
+            if (sky.HasProperty("_HorizonColor")) sky.SetColor("_HorizonColor", new Color(0.70f, 0.80f, 0.92f));
         }
 
         static string ColorText(Color c)
@@ -228,6 +258,7 @@ namespace OpenCity.Bootstrap
             m_NoArt = url.Contains("noart=1");
             m_NoQuality = url.Contains("noquality=1");
             m_Bright = url.Contains("bright=1");
+            ArtCatalog.ForcePlainMaterials = url.Contains("plainmat=1");
 
             if (m_WorldConfig == null)
             {
@@ -273,26 +304,6 @@ namespace OpenCity.Bootstrap
                 var atmosphere = m_Sun.GetComponent<AtmosphereController>();
                 if (atmosphere == null) atmosphere = m_Sun.gameObject.AddComponent<AtmosphereController>();
                 atmosphere.Bind(dayCycle, m_SkyMaterial != null ? m_SkyMaterial : RenderSettings.skybox, m_Sun);
-            }
-
-            if (m_Bright)
-            {
-                // Ground truth for the colour pipeline: if the scene is still invisible with a white sun, flat ambient
-                // and a blue sky, the problem is not the palette - it is that nothing is being drawn at all.
-                m_Sun.color = Color.white;
-                m_Sun.intensity = 1.6f;
-                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-                RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.62f);
-                RenderSettings.fog = false;
-                Material sky = RenderSettings.skybox;
-                if (sky != null)
-                {
-                    if (sky.HasProperty("_ZenithColour")) sky.SetColor("_ZenithColour", new Color(0.25f, 0.45f, 0.75f));
-                    if (sky.HasProperty("_HorizonColour")) sky.SetColor("_HorizonColour", new Color(0.70f, 0.80f, 0.92f));
-                    if (sky.HasProperty("_ZenithColor")) sky.SetColor("_ZenithColor", new Color(0.25f, 0.45f, 0.75f));
-                    if (sky.HasProperty("_HorizonColor")) sky.SetColor("_HorizonColor", new Color(0.70f, 0.80f, 0.92f));
-                    if (sky.HasProperty("_SunIntensity")) sky.SetFloat("_SunIntensity", 1.5f);
-                }
             }
 
             // One global volume for the whole scene; created with a code-built profile when the scene ships none.

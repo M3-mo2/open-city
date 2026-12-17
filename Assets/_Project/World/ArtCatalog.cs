@@ -64,6 +64,10 @@ namespace OpenCity.World
         GameObject m_Car;
         GameObject[] m_CarPrefabs;
         GameObject m_Character;
+        /// <summary>Debug switch: every material comes out as a plain mid-grey URP Lit surface with no texture. Used to
+        /// tell "the art materials are dark" apart from "the scene is dark", which looks identical in a screenshot.</summary>
+        public static bool ForcePlainMaterials;
+
         Texture2D m_Colormap;
         AnimationClip m_Idle;
         AnimationClip m_Run;
@@ -256,7 +260,9 @@ namespace OpenCity.World
             if (shader == null) return null;
 
             var material = new Material(shader) { name = "ArtBand" + band, enableInstancing = true };
-            SetColour(material, tint);
+            SetColour(material, ForcePlainMaterials ? new Color(0.62f, 0.62f, 0.62f) : tint);
+            if (ForcePlainMaterials) return material;
+
             if (m_Colormap != null)
             {
                 // URP Lit and Standard name their albedo differently; bind both so the material is textured whichever
@@ -643,6 +649,13 @@ namespace OpenCity.World
             if (shader == null) return instance;
 
             var material = new Material(shader) { name = name + "Material", enableInstancing = true };
+            if (ForcePlainMaterials)
+            {
+                SetColour(material, new Color(0.62f, 0.62f, 0.62f));
+                ApplyMaterial(instance, material);
+                return instance;
+            }
+
             SetColour(material, tint);
             if (paint)
             {
