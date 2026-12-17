@@ -66,7 +66,7 @@ namespace OpenCity.World
         GameObject m_Character;
         /// <summary>Debug switch: every material comes out as a plain mid-grey URP Lit surface with no texture. Used to
         /// tell "the art materials are dark" apart from "the scene is dark", which looks identical in a screenshot.</summary>
-        public static bool ForcePlainMaterials = true;
+        public static bool ForcePlainMaterials;
 
         /// <summary>
         /// Façades are drawn with the band tint alone unless this is on. The Kenney atlas is authored against the kit's
@@ -289,14 +289,11 @@ namespace OpenCity.World
             if (shader == null) return null;
 
             var material = new Material(shader) { name = "ArtBand" + band, enableInstancing = true };
-            // Without the atlas the tint is the whole appearance, so a greybox-dark band colour would leave the street
-            // as dark as the bug it replaced. Bands get a fixed, plausible set of façade colours instead.
-            Color surface = tint;
-            if (ForcePlainMaterials || !UseFacadeAtlas) surface = BandSurface(band);
+            Color surface = ForcePlainMaterials ? BandSurface(band) : tint;
             SetColour(material, surface);
             if (ForcePlainMaterials) return material;
 
-            if (UseFacadeAtlas && m_Colormap != null)
+            if (m_Colormap != null)
             {
                 // URP Lit and Standard name their albedo differently; bind both so the material is textured whichever
                 // of the three shaders the player shipped.

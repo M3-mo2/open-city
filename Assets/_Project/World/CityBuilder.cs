@@ -211,7 +211,7 @@ namespace OpenCity.World
                 m_BuildingMaterials[i] = MakeMaterial(shader, "CityBand" + i, colour);
             }
 
-            m_GroundMaterial = MakeMaterial(shader, "CityAsphalt", new Color(0.30f, 0.31f, 0.33f));
+            m_GroundMaterial = MakeMaterial(shader, "CityAsphalt", new Color(0.16f, 0.17f, 0.18f));
             m_PavementMaterial = MakeMaterial(shader, "CityPavement", new Color(0.55f, 0.55f, 0.53f));
             m_PropMaterials = new[]
             {
@@ -251,7 +251,7 @@ namespace OpenCity.World
             if (!m_ConfiguredMaterials)
             {
                 // Fallback ground only: with a config asset the ground is the lane-marking shader and must stay that.
-                Material ground = m_Art.CreateSurfaceMaterial(SurfaceKind.Asphalt, TintOf(m_GroundMaterial, new Color(0.30f, 0.31f, 0.33f)), SurfaceGroundMetres);
+                Material ground = m_Art.CreateSurfaceMaterial(SurfaceKind.Asphalt, TintOf(m_GroundMaterial, new Color(0.16f, 0.17f, 0.18f)), SurfaceGroundMetres);
                 if (ground != null) m_GroundMaterial = ground;
             }
 

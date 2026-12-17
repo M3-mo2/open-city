@@ -270,9 +270,7 @@ namespace OpenCity.Bootstrap
             m_NoQuality = url.Contains("noquality=1");
             m_Bright = url.Contains("bright=1");
             m_Eye = ParseFloat(url, "eye=");
-            // Textures are opt-in: the atlas makes every surface sample near-black on the live build.
-            ArtCatalog.ForcePlainMaterials = !url.Contains("textures=1");
-            ArtCatalog.UseFacadeAtlas = url.Contains("atlas=1");
+            ArtCatalog.ForcePlainMaterials = url.Contains("plainmat=1");
 
             if (m_WorldConfig == null)
             {
